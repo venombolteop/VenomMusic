@@ -7,6 +7,7 @@ from pyrogram.types import Message
 
 from config import BANNED_USERS
 from strings import command
+from VenomX.utils.exceptions import AssistantErr
 from VenomX.utils.playback_download import cached_playback
 from VenomX import Platform, app
 from VenomX.core.call import Ayush
@@ -61,9 +62,12 @@ async def seek_comm(cli, message: Message, _, chat_id):
 
             file_path = await _api_stream_url(vidid, video)
             if not file_path:
-                n, file_path = await Platform.youtube.stream_url(
-                    vidid, videoid=True, video=video
-                )
+                try:
+                    n, file_path = await Platform.youtube.stream_url(
+                        vidid, videoid=True, video=video
+                    )
+                except AssistantErr as exc:
+                    return await mystic.edit_text(str(exc))
                 if n == 0:
                     n, file_path = await Platform.youtube.video(vidid, True)
                     if n == 0:

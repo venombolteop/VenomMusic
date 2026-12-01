@@ -410,9 +410,12 @@ async def admin_callback(client, CallbackQuery, _):
 
                 file_path = await _api_stream_url(_vidid, video)
                 if not file_path:
-                    n, file_path = await Platform.youtube.stream_url(
-                        _vidid, videoid=True, video=video
-                    )
+                    try:
+                        n, file_path = await Platform.youtube.stream_url(
+                            _vidid, videoid=True, video=video
+                        )
+                    except AssistantErr as exc:
+                        return await mystic.edit_text(str(exc))
                     if n == 0:
                         n, file_path = await Platform.youtube.video(_vidid, True)
                         if n == 0:

@@ -186,6 +186,8 @@ async def _play_youtube_source(vidid, video, play, instant, deadline):
         # Start the fallback resolver only when this request actually needs it.
         try:
             ok, direct = await Platform.youtube.stream_url(vidid, videoid=True, video=video)
+        except AssistantErr:
+            raise
         except Exception as exc:
             slog.warning("Direct URL lookup failed for %s (%s)", vidid, type(exc).__name__)
             ok, direct = False, None

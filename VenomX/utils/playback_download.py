@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import subprocess
 import tempfile
 import time
 from pathlib import Path
@@ -15,6 +16,16 @@ from VenomX.utils.media_process import run_media_process
 _JOIN_RESERVE = 15
 _BYTES_PER_SECOND = 4 * 1024 * 1024
 _MEDIA_EXTENSIONS = {".mp4", ".mkv", ".webm", ".m4a", ".opus", ".ogg", ".mp3"}
+
+
+def raise_for_youtube_restriction(stderr):
+    diagnostic = (stderr or b"").lower()
+    if (b"not available on this country domain" in diagnostic
+            and b"legal complaint" in diagnostic):
+        raise AssistantErr(
+            "YouTube has restricted this video in the bot's region due to a legal complaint. "
+            "Please choose a different track."
+        )
 
 
 async def cached_playback(video_id, video):
@@ -80,11 +91,11 @@ async def download_playback(command, url, video_id, video, height, deadline):
     kind = "video" if video else "audio"
     stop_at = deadline - _JOIN_RESERVE
 
-    async def run(args):
+    async def run(args, *, stderr=subprocess.DEVNULL):
         remaining = stop_at - time.monotonic()
         if remaining > 0:
             try:
-                return await run_media_process([*command, *args], remaining)
+                return await run_media_process([*command, *args], remaining, stderr=stderr)
             except TimeoutError:
                 pass
         raise AssistantErr(f"The {kind} source did not finish preparing in time. Try a shorter track.")
@@ -93,8 +104,9 @@ async def download_playback(command, url, video_id, video, height, deadline):
     # to this attempt, including when two chats request the same track.
     with tempfile.TemporaryDirectory(dir="downloads", prefix=".vc-") as directory:
         work = Path(directory)
-        code, out, _ = await run(["-J", "-f", "best*", "--", url])
+        code, out, error = await run(["-J", "-f", "best*", "--", url], stderr=subprocess.PIPE)
         if code:
+            raise_for_youtube_restriction(error)
             raise AssistantErr(f"Could not read YouTube's {kind} formats for this track.")
         info = json.loads(out)
         budget = max(0, stop_at - time.monotonic()) * _BYTES_PER_SECOND

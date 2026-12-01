@@ -25,7 +25,8 @@ from VenomX.utils.decorators import asyncify
 from VenomX.utils.formatters import seconds_to_min, time_to_seconds
 from VenomX.utils.notify import notify_owner
 from VenomX.utils.media_process import run_media_process
-from VenomX.utils.playback_download import download_playback
+from VenomX.utils.exceptions import AssistantErr
+from VenomX.utils.playback_download import download_playback, raise_for_youtube_restriction
 
 _LOG_TAG = "Youtube"
 _YT_SEARCH_TIMEOUT = 10
@@ -771,9 +772,12 @@ class YouTube:
                 _log("info", "stream_url() got direct URL in %.1fs (skip full download)", elapsed)
                 return 1, url
             else:
-                err = stderr.decode()[:200]
+                raise_for_youtube_restriction(stderr)
+                err = stderr.decode(errors="replace")[:200]
                 _log("error", "stream_url() FAILED in %.1fs stderr=%s", elapsed, err)
                 return 0, err
+        except AssistantErr:
+            raise
         except asyncio.TimeoutError:
             elapsed = time.monotonic() - t0
             _log("error", "stream_url() TIMEOUT after %.1fs for: %s", elapsed, link[:80])
