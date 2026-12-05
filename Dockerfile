@@ -10,11 +10,13 @@ RUN apt-get update \
        ffmpeg \
        unzip \
        gcc \
+       libc6-dev \
        git \
        curl \
        procps \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
 
     
 COPY . /app/
