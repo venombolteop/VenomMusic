@@ -6,14 +6,42 @@
 
 from typing import Union
 
-from config import GITHUB_REPO, SUPPORT_CHANNEL, SUPPORT_GROUP
+from config import GITHUB_REPO, OWNER_ID, START_IMG_URL, SUPPORT_CHANNEL, SUPPORT_GROUP
 from VenomX import app
 from VenomX.utils.rich_msg import (
     pemoji,
     rich_button,
     rich_button_row,
+    rich_esc,
+    rich_heading,
+    rich_img,
+    rich_note,
     rich_url_button,
 )
+
+
+def linked_bot() -> str:
+    name = rich_esc(app.name or "VenomMusic")
+    if app.username:
+        return f'<a href="https://t.me/{app.username}">{name}</a>'
+    return name
+
+
+async def private_start_card(_):
+    try:
+        owner = OWNER_ID[0]
+        await app.resolve_peer(owner)
+    except Exception:
+        owner = None
+
+    intro = rich_esc(_["start_1"]).replace("{0}", linked_bot())
+    paragraphs = [part.strip() for part in intro.split("\n\n") if part.strip()]
+    body = rich_img(START_IMG_URL)
+    body += rich_heading(f'{pemoji("🎵")} {rich_esc(app.name or "VenomMusic")}', level=3)
+    if paragraphs:
+        body += rich_note(f"{pemoji('👋')} {paragraphs[0]}")
+        body += "".join(rich_note(part) for part in paragraphs[1:])
+    return body + private_panel(_, app.username, owner)
 
 
 def _support_rows(_):

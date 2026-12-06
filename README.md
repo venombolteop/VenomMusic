@@ -533,7 +533,7 @@ VenomMusic/
 - 📢 **Updates Channel:** [Follow here](https://t.me/TomatoFist)
 - 👨‍💻 **Developer:** [Contact](https://t.me/ll_dark_poison_ll)
 
-Special thanks to **[Team Yukki](https://github.com/TeamYukki)** for the original **[Yukki Music Bot](https://github.com/TeamYukki/YukkiMusicBot)** that this project is built upon, and to **[coletdjnz](https://github.com/coletdjnz)** for the **[yt-dlp-getpot-wpc](https://github.com/coletdjnz/yt-dlp-getpot-wpc)** PO Token provider.
+Special thanks to **[Team Yukki](https://github.com/TeamYukki)** for the original **[Yukki Music Bot](https://github.com/TeamYukki/YukkiMusicBot)** that this project is built upon, to **[TheTeamVivek](https://github.com/TheTeamVivek)** for **[YukkiMusic (dev)](https://github.com/TheTeamVivek/YukkiMusic/tree/dev)** whose message-card designs inspired the rich action and stats cards, and to **[coletdjnz](https://github.com/coletdjnz)** for the **[yt-dlp-getpot-wpc](https://github.com/coletdjnz/yt-dlp-getpot-wpc)** PO Token provider.
 
 ## 🤝 Contributing
 

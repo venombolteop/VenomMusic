@@ -197,7 +197,8 @@ def _next_html(chat_id: int) -> str:
             link = title
         return (
             f"<p>{pemoji('➡')} <b>ᴜᴘ ɴᴇxᴛ</b>: {link}<br>"
-            f"{pemoji('⏱')} {dur}  ·  {pemoji('👤')} {by}</p>"
+            f"{pemoji('⏱')} {dur}<br>"
+            f"{pemoji('👤')} {by}</p>"
         )
     except Exception:
         return ""
@@ -230,8 +231,8 @@ def _body(
     body += (
         "<aside>"
         f"{pemoji('🎵')} <b>{title_txt}</b><br>"
-        f"{pemoji('⏱')} <mark>{rich_esc(duration_min)} ᴍɪɴꜱ</mark>"
-        f"  ·  {pemoji('🎤')} {rich_esc(user_name)}"
+        f"{pemoji('⏱')} <mark>{rich_esc(duration_min)} ᴍɪɴꜱ</mark><br>"
+        f"{pemoji('🎤')} {rich_esc(user_name)}"
         "</aside>"
     )
     body += f"<footer>{pemoji('📡')} ᴘʟᴀʏɪɴɢ ᴠɪᴀ {rich_esc(src or 'ᴠᴇɴᴏᴍ ᴘʀᴇᴍɪᴜᴍ')}</footer>"

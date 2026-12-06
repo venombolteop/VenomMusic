@@ -57,7 +57,8 @@ async def play_logs(message, streamtype, thumbnail=None):
         "🎶 ᴛʀᴀᴄᴋ ᴅᴇᴛᴀɪʟs\n"
         f"├ 🔎 ᴏᴜᴇʀʏ : {rich_esc(query)}\n"
         f"└ 📡 ꜱᴛʀᴇᴀᴍ : {rich_esc(str(streamtype))}\n\n"
-        "⚡ ᴍᴏᴅᴇ : ᴅɪʀᴇᴄᴛ ꜱᴛʀᴇᴀᴍ · ᴘʀᴇᴍɪᴜᴍ ᴜɪ"
+        "⚡ ᴍᴏᴅᴇ : ᴅɪʀᴇᴄᴛ ꜱᴛʀᴇᴀᴍ\n"
+        "💎 ᴘʀᴇᴍɪᴜᴍ ᴜɪ : ᴀᴄᴛɪᴠᴇ"
     )
 
     if thumbnail and str(thumbnail).startswith(("http://", "https://")):

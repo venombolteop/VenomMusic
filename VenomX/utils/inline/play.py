@@ -15,6 +15,7 @@ from VenomX.utils.rich_msg import (
     rich_esc,
     rich_heading,
     rich_md,
+    rich_note,
 )
 from VenomX.utils.premium import (
     back_btn,
@@ -313,7 +314,7 @@ def slider_markup_rich(_, videoid, user_id, query, query_type, channel, fplay):
 
 def play_card_html(_, text_md, markup_rows):
     body = rich_heading(f"{pemoji('🎼')} ᴠᴇɴᴏᴍ ᴘʟᴀʏ ꜱᴇᴀʀᴄʜ", level=3)
-    body += f'<blockquote>{rich_md(text_md)}</blockquote>'
+    body += rich_note(rich_md(text_md))
     body += markup_rows
     return body
 

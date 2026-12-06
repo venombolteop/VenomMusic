@@ -111,6 +111,9 @@ class AyuBot(Client):
             # which is how a Python 3.11 host ends up advertising 3.x.
             python_version = "%d.%d.%d" % sys.version_info[:3]
             tgcalls_version = _package_version("py-tgcalls")
+            from VenomX.utils.formatters import platform_name
+
+            os_name = platform_name()
             start_msg = f"""
 ╔══════════╗
   🎵 **{self.mention}** 🎵
@@ -123,7 +126,7 @@ class AyuBot(Client):
 │ 🧑 **ɴᴀᴍᴇ :** {self.name}
 │ 🔗 **ᴜsᴇʀɴᴀᴍᴇ :** @{self.username}
 │ 📡 **ʜᴜɴᴛᴇʀ :** {config.OWNER_ID[0]}
-│ 🌐 **ᴘʟᴀᴛғᴏʀᴍ :** ᴄʟᴏᴜᴅ ʟɪɴᴜx
+│ 🌐 **ᴘʟᴀᴛғᴏʀᴍ :** {os_name}
 │ 🐍 **ᴘʏᴛʜᴏɴ :** {python_version}
 │ ⚙️ **ᴘʏᴛɢᴄᴀʟʟs :** v{tgcalls_version}
 └────────────┘
@@ -132,10 +135,35 @@ class AyuBot(Client):
 💎 **ᴘʀᴇᴍɪᴜᴍ ᴜɪ ᴀᴄᴛɪᴠᴇ**
 🔥 **ᴠᴏɪᴄᴇᴄʜᴀᴛ ᴄᴏɴɴᴇᴄᴛᴇᴅ**
 """
-            await self.send_message(
-                config.LOGGER_ID,
-                text=start_msg,
-            )
+            from VenomX.utils.rich_cards import startup_card
+            from VenomX.utils.rich_msg import send_rich
+
+            sent = None
+            try:
+                sent = await send_rich(
+                    config.LOGGER_ID,
+                    startup_card(
+                        bot_id=self.id,
+                        name=self.name,
+                        username=self.username,
+                        owner=config.OWNER_ID[0],
+                        platform=os_name,
+                        python_version=python_version,
+                        tgcalls_version=tgcalls_version,
+                        support_url=config.SUPPORT_GROUP,
+                        channel_url=config.SUPPORT_CHANNEL,
+                    ),
+                )
+            except Exception:
+                LOGGER(__name__).warning(
+                    "Rich startup banner failed, falling back to plain text",
+                    exc_info=True,
+                )
+            if not sent:
+                await self.send_message(
+                    config.LOGGER_ID,
+                    text=start_msg,
+                )
         except:
             LOGGER(__name__).error(
                 "Bot has failed to access the log Group. Make sure that you have added your bot to your log channel and promoted as admin!"

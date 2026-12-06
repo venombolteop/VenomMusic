@@ -14,7 +14,6 @@ from pyrogram.types import Message
 
 import config
 from config import BANNED_USERS, START_IMG_URL
-from config.config import OWNER_ID
 from strings import command, get_string
 from VenomX import Platform, app
 from VenomX.misc import SUDOERS, _boot_
@@ -34,7 +33,7 @@ from VenomX.utils.database import (
 from VenomX.utils.decorators.language import LanguageStart
 from VenomX.utils.formatters import get_readable_time
 from VenomX.utils.functions import MARKDOWN, WELCOMEHELP
-from VenomX.utils.inline import private_panel, start_pannel
+from VenomX.utils.inline.start import linked_bot, private_start_card, start_pannel
 from VenomX.utils.rich_msg import (
     edit_any,
     edit_rich,
@@ -69,9 +68,11 @@ def _logger_user(user) -> str:
         user_line = name
         uname_line = "ɴᴏ ᴜꜱᴇʀɴᴀᴍᴇ"
     return (
-        f"<p>{pemoji('👤')} ᴜꜱᴇʀ: {user_line}</p>"
-        f"<p>{pemoji('🔗')} ᴜꜱᴇʀɴᴀᴍᴇ: {uname_line}</p>"
-        f"<p>{pemoji('🆔')} ɪᴅ: <code>{user.id}</code></p>"
+        "<table bordered striped compact>"
+        f"<tr><td>{pemoji('👤')} ᴜꜱᴇʀ</td><td>{user_line}</td></tr>"
+        f"<tr><td>{pemoji('🔗')} ᴜꜱᴇʀɴᴀᴍᴇ</td><td>{uname_line}</td></tr>"
+        f"<tr><td>{pemoji('🆔')} ɪᴅ</td><td><code>{user.id}</code></td></tr>"
+        "</table>"
     )
 
 
@@ -84,11 +85,20 @@ async def start_comm(client, message: Message, _):
         name = message.text.split(None, 1)[1]
         if name[0:4] == "help":
             body = rich_img(START_IMG_URL) if config.START_IMG_URL else ""
-            body += f"<p>{rich_esc(_['help_1'])}</p>"
+            body += (
+                f"<blockquote>{rich_esc(_['help_1']).replace(chr(10), '<br>')}"
+                "</blockquote>"
+            )
             body += await paginate_modules(0, chat_id, close=True)
             return await send_rich(chat_id, body)
         if name[0:4] == "song":
-            await send_rich(chat_id, f"<p>{rich_esc(_['song_2'])}</p>")
+            await send_rich(
+                chat_id,
+                rich_heading(
+                    f'{pemoji("🎵")} ꜱᴏɴɢ ᴘʟᴀʏʙᴀᴄᴋ', level=4
+                )
+                + f"<blockquote>{rich_esc(_['song_2']).replace(chr(10), '<br>')}</blockquote>",
+            )
             return
         if name == "mkdwn_help":
             await send_rich(
@@ -111,7 +121,10 @@ async def start_comm(client, message: Message, _):
             tot = len(stats)
             if not stats:
                 await asyncio.sleep(1)
-                return await edit_rich(chat_id, mid, f"<p>{rich_esc(_['ustats_1'])}</p>")
+                return await edit_rich(
+                    chat_id, mid,
+                    f"<blockquote>{rich_esc(_['ustats_1'])}</blockquote>",
+                )
 
             def get_stats():
                 msg = ""
@@ -153,11 +166,17 @@ async def start_comm(client, message: Message, _):
                 print(e)
                 return
             if got is None:
-                return await edit_rich(chat_id, mid, f"<p>{rich_esc(_['ustats_1'])}</p>")
+                return await edit_rich(
+                    chat_id, mid,
+                    f"<blockquote>{rich_esc(_['ustats_1'])}</blockquote>",
+                )
             videoid, msg = got
             thumbnail = await Platform.youtube.thumbnail(videoid, True)
             body = rich_img(thumbnail)
-            body += f"<p>{msg}</p>"
+            body += rich_heading(
+                f'{pemoji("📊")} ᴛᴏᴘ ᴛʀᴀᴄᴋꜱ', level=4
+            )
+            body += f"<blockquote>{msg.replace(chr(10), '<br>')}</blockquote>"
             await edit_rich(chat_id, mid, body)
             return
         if name[0:3] == "sud":
@@ -166,7 +185,10 @@ async def start_comm(client, message: Message, _):
             if await is_on_off(config.LOG):
                 return await send_rich(
                     config.LOGGER_ID,
-                    f"<p>{pemoji('🧮')} <b>#Sudolist_Open</b></p>"
+                    rich_heading(
+                        f'{pemoji("🧮")} #Sudolist_Open', level=4
+                    )
+                    + f"<aside>{pemoji('✨')} <i>Sudo users list opened.</i></aside>"
                     + _logger_user(message.from_user),
                 )
             return
@@ -178,7 +200,13 @@ async def start_comm(client, message: Message, _):
                 await Platform.telegram.send_split_text(message, lyrics)
                 return
             else:
-                await send_rich(chat_id, "<p>Failed to get lyrics </p>")
+                await send_rich(
+                    chat_id,
+                    rich_heading(
+                        f'{pemoji("❌")} ʟʏʀɪᴄꜱ ɴᴏᴛ ꜰᴏᴜɴᴅ', level=4
+                    )
+                    + f"<blockquote>{rich_esc('Failed to get lyrics.')}</blockquote>",
+                )
                 return
         if name[0:3] == "del":
             await del_plist_msg(client=client, message=message, _=_)
@@ -201,7 +229,10 @@ async def start_comm(client, message: Message, _):
                 await edit_rich(
                     chat_id,
                     mid,
-                    f"<p>{rich_esc('❌ ᴜɴᴀʙʟᴇ ᴛᴏ ꜰɪɴᴅ ᴛʜᴀᴛ ᴛʀᴀᴄᴋ ᴏɴ ʏᴏᴜᴛᴜʙᴇ.')}</p>",
+                    rich_heading(
+                        f'{pemoji("❌")} ᴛʀᴀᴄᴋ ɴᴏᴛ ꜰᴏᴜɴᴅ', level=4
+                    )
+                    + f"<blockquote>{rich_esc('ᴜɴᴀʙʟᴇ ᴛᴏ ꜰɪɴᴅ ᴛʜᴀᴛ ᴛʀᴀᴄᴋ ᴏɴ ʏᴏᴜᴛᴜʙᴇ.')}</blockquote>",
                 )
                 return
             for result in search_result:
@@ -214,12 +245,20 @@ async def start_comm(client, message: Message, _):
                 link = result["link"]
                 published = result["publishedTime"]
             body = rich_img(thumbnail)
+            body += rich_heading(
+                f'{pemoji("🎬")} {rich_esc(title)}', level=4
+            )
             body += (
-                f"<p><b>{rich_esc(title)}</b></p>"
-                f"<p>{pemoji('⏳')} <b>ᴅᴜʀᴀᴛɪᴏɴ</b>: {rich_esc(duration)} ᴍɪɴꜱ\n"
-                f"{pemoji('👀')} <b>ᴠɪᴇᴡꜱ</b>: {rich_esc(views)}\n"
-                f"{pemoji('⏰')} <b>ᴘᴜʙʟɪꜱʜᴇᴅ</b>: {rich_esc(published)}\n"
-                f"{pemoji('🎥')} <b>ᴄʜᴀɴɴᴇʟ</b>: {rich_esc(channel)}</p>"
+                "<table bordered striped compact>"
+                f"<tr><td>{pemoji('⏳')} ᴅᴜʀᴀᴛɪᴏɴ</td>"
+                f"<td>{rich_esc(duration)}</td></tr>"
+                f"<tr><td>{pemoji('👀')} ᴠɪᴇᴡꜱ</td>"
+                f"<td>{rich_esc(views)}</td></tr>"
+                f"<tr><td>{pemoji('⏰')} ᴘᴜʙʟɪꜱʜᴇᴅ</td>"
+                f"<td>{rich_esc(published)}</td></tr>"
+                f"<tr><td>{pemoji('🎥')} ᴄʜᴀɴɴᴇʟ</td>"
+                f"<td>{rich_esc(channel)}</td></tr>"
+                "</table>"
             )
             body += rich_button_row(
                 rich_url_button(f"{pemoji('👀')} ᴡᴀᴛᴄʜ ᴏɴ ʏᴏᴜᴛᴜʙᴇ", link, style="primary"),
@@ -230,25 +269,23 @@ async def start_comm(client, message: Message, _):
             if await is_on_off(config.LOG):
                 return await send_rich(
                     config.LOGGER_ID,
-                    f"<p>{pemoji('🚀')} <b>#Track_Info</b> {rich_esc(title)}</p>"
+                    rich_heading(
+                        f'{pemoji("🚀")} #Track_Info', level=4
+                    )
+                    + f"<aside>{pemoji('🎬')} <i>{rich_esc(title)}</i></aside>"
                     + _logger_user(message.from_user),
                 )
     else:
-        try:
-            await app.resolve_peer(OWNER_ID[0])
-            OWNER = OWNER_ID[0]
-        except Exception:
-            OWNER = None
-        out = private_panel(_, app.username, OWNER)
-        body = rich_img(START_IMG_URL) if config.START_IMG_URL else ""
-        body += f"<p>{rich_esc(_['start_1'].format(app.mention))}</p>"
-        body += out
-        await send_rich(chat_id, body)
+        if not await send_rich(chat_id, await private_start_card(_)):
+            await message.reply_text(_["start_1"].format(app.name or "VenomMusic"))
 
         if await is_on_off(config.LOG):
             return await send_rich(
                 config.LOGGER_ID,
-                f"<p>{pemoji('👋')} <b>#New_Start</b></p>"
+                rich_heading(
+                    f'{pemoji("👋")} #New_Start', level=4
+                )
+                + f"<aside>{pemoji('✨')} <i>A new user just started the bot.</i></aside>"
                 + _logger_user(message.from_user),
             )
 
@@ -294,7 +331,23 @@ async def welcome(client, message: Message):
                     return await app.leave_chat(chat_id)
                 userbot = await get_assistant(message.chat.id)
                 out = start_pannel(_)
-                body = f"<p>{rich_esc(_['start_2'].format(app.mention, userbot.username, userbot.id))}</p>"
+                bot_link = linked_bot()
+                text = rich_esc(_["start_2"]).format(
+                    bot_link,
+                    rich_esc(userbot.username or "—"),
+                    userbot.id,
+                )
+                body = rich_heading(
+                    f'{pemoji("🎵")} {rich_esc(app.name or "VenomMusic")}',
+                    level=3,
+                )
+                body += (
+                    f"<aside>{pemoji('👋')} <i>Thanks for adding me to this "
+                    "group. I am ready to stream music in your voice chat.</i></aside>"
+                )
+                body += "<blockquote>" + text.replace(
+                    "\n", "<br>"
+                ) + "</blockquote>"
                 body += out
                 await send_rich(chat_id, body)
             if member.id in config.OWNER_ID:

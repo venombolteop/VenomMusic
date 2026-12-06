@@ -50,6 +50,14 @@ from VenomX.utils.inline.play import (
     stream_markup,
     telegram_markup,
 )
+from VenomX.utils.rich_cards import (
+    mute_card,
+    pause_card,
+    resume_card,
+    send_card_chat,
+    stopped_card,
+    unmute_card,
+)
 from VenomX.utils.rich_msg import edit_any, edit_rich, forget_anchor, send_note, status_card
 from VenomX.utils.rich_panels import show_main, show_menu
 from VenomX.utils.stream.autoclear import auto_clean
@@ -199,14 +207,14 @@ async def admin_callback(client, CallbackQuery, _):
         await CallbackQuery.answer()
         await music_off(chat_id)
         await Ayush.pause_stream(chat_id)
-        await send_note(chat_id, _["admin_2"].format(mention))
+        await send_card_chat(chat_id, pause_card(_, chat_id, user=CallbackQuery.from_user))
     elif command == "Resume":
         if await is_music_playing(chat_id):
             return await CallbackQuery.answer(_["admin_3"], show_alert=True)
         await CallbackQuery.answer()
         await music_on(chat_id)
         await Ayush.resume_stream(chat_id)
-        await send_note(chat_id, _["admin_4"].format(mention))
+        await send_card_chat(chat_id, resume_card(_, chat_id, user=CallbackQuery.from_user))
     elif command == "Stop" or command == "End":
         try:
             check = db.get(chat_id)
@@ -214,24 +222,31 @@ async def admin_callback(client, CallbackQuery, _):
                 await check[0].get("mystic").delete()
         except Exception:
             pass
+        try:
+            entry = (db.get(chat_id) or [{}])[0]
+        except Exception:
+            entry = {}
         await CallbackQuery.answer()
         await Ayush.stop_stream(chat_id)
         await set_loop(chat_id, 0)
-        await send_note(chat_id, _["admin_9"].format(mention))
+        await send_card_chat(
+            chat_id,
+            stopped_card(_, chat_id, user=CallbackQuery.from_user, entry=entry),
+        )
     elif command == "Mute":
         if await is_muted(chat_id):
             return await CallbackQuery.answer(_["admin_5"], show_alert=True)
         await CallbackQuery.answer()
         await mute_on(chat_id)
         await Ayush.mute_stream(chat_id)
-        await send_note(chat_id, _["admin_6"].format(mention))
+        await send_card_chat(chat_id, mute_card(_, chat_id, user=CallbackQuery.from_user))
     elif command == "Unmute":
         if not await is_muted(chat_id):
             return await CallbackQuery.answer(_["admin_7"], show_alert=True)
         await CallbackQuery.answer()
         await mute_off(chat_id)
         await Ayush.unmute_stream(chat_id)
-        await send_note(chat_id, _["admin_8"].format(mention))
+        await send_card_chat(chat_id, unmute_card(_, chat_id, user=CallbackQuery.from_user))
     elif command == "Loop":
         await CallbackQuery.answer()
         await set_loop(chat_id, 3)
@@ -245,12 +260,12 @@ async def admin_callback(client, CallbackQuery, _):
             await CallbackQuery.answer()
             await music_off(chat_id)
             await Ayush.pause_stream(chat_id)
-            await send_note(chat_id, _["admin_2"].format(mention))
+            await send_card_chat(chat_id, pause_card(_, chat_id, user=CallbackQuery.from_user))
         else:
             await CallbackQuery.answer()
             await music_on(chat_id)
             await Ayush.resume_stream(chat_id)
-            await send_note(chat_id, _["admin_4"].format(mention))
+            await send_card_chat(chat_id, resume_card(_, chat_id, user=CallbackQuery.from_user))
             paused = False
         if playing and playing[0].get("markup") == "rich" and playing[0].get("rich_mid") == raw.id:
             await refresh_after_toggle(chat_id, raw.id, paused)

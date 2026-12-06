@@ -131,14 +131,18 @@ def queue_list_html(_, got, buttons_html, what="g", shown: int = 19):
     now_head = f'<a href="{now_url}">{rich_esc(now_title)}</a>' if now_url else rich_esc(now_title)
     body += (
         f'<aside>{pemoji("🔴")} <b>ɴᴏᴡ ᴘʟᴀʏɪɴɢ</b><br>{now_head}<br>'
-        f'{pemoji("⏱")} {rich_esc(str(now.get("dur") or "--:--").replace(" ", ""))}  •  '
+        f'{pemoji("⏱")} {rich_esc(str(now.get("dur") or "--:--").replace(" ", ""))}<br>'
         f'{pemoji("👤")} {rich_esc(_short(_name(now.get("by")), 14))}</aside>'
     )
 
     if upnext > 0:
         body += f'<p>{pemoji("➡")} <b>ᴜᴘ ɴᴇxᴛ</b> • {upnext} ꜰᴏᴜɴᴅ</p>'
         body += '<table bordered striped compact>'
-        body += f'<tr><th>#</th><th>{pemoji("🎵")} ᴛʀᴀᴄᴋ</th><th>⏱</th><th>👤</th><th>🗑</th></tr>'
+        body += (
+            f'<tr><th>#</th><th>{pemoji("🎵")} ᴛʀᴀᴄᴋ</th>'
+            f'<th>{pemoji("⏱")}</th><th>{pemoji("👤")}</th>'
+            f'<th>{pemoji("🗑")}</th></tr>'
+        )
         for i in range(1, shown + 1):
             x = got[i]
             row_url = _track_link(x)
@@ -155,7 +159,7 @@ def queue_list_html(_, got, buttons_html, what="g", shown: int = 19):
                 f'<td>{rich_esc(dur)}</td>'
                 f'<td>{rich_esc(by)}</td>'
                 f'<td><tg-button type="callback_data" style="danger" '
-                f'data="qdel {what}|{i}">✕</tg-button></td></tr>'
+                f'data="qdel {what}|{i}">{pemoji("🗑")}</tg-button></td></tr>'
             )
         body += "</table>"
         if upnext > shown:

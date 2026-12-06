@@ -14,7 +14,8 @@ from VenomX.core.call import Ayush
 from VenomX.misc import db
 from VenomX.utils.database import get_instant_play
 from VenomX.utils import AdminRightsCheck, seconds_to_min
-from VenomX.utils.rich_msg import reply_note, status_card
+from VenomX.utils.rich_cards import seek_card
+from VenomX.utils.rich_msg import edit_rich, reply_note, status_card
 
 
 @app.on_message(
@@ -82,4 +83,11 @@ async def seek_comm(cli, message: Message, _, chat_id):
         )
     except Exception:
         return await mystic.edit_text(_["admin_34"])
-    await mystic.edit_text(_["admin_33"].format(seconds_to_min(to_seek)))
+    card = seek_card(
+        _, chat_id,
+        user=message.from_user,
+        position=seconds_to_min(to_seek),
+        entry=playing[0],
+    )
+    if not (mystic.id and await edit_rich(chat_id, mystic.id, card)):
+        await mystic.edit_text(_["admin_33"].format(seconds_to_min(to_seek)))

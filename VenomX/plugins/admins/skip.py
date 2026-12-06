@@ -22,6 +22,7 @@ from VenomX.utils.database import get_instant_play, get_loop
 from VenomX.utils.decorators import AdminRightsCheck
 from VenomX.utils.stream.autoclear import auto_clean
 from VenomX.utils.thumbnails import gen_thumb
+from VenomX.utils.rich_cards import queue_ended_card, send_card
 from VenomX.utils.rich_msg import no_preview, reply_note, status_card
 
 
@@ -74,11 +75,16 @@ async def skip(cli, message: Message, _, chat_id):
                     await auto_clean(popped)
                 if not check:
                     try:
-                        await reply_note(message,
-                            _["admin_10"].format(
+                        await send_card(
+                            message,
+                            queue_ended_card(
+                                _, chat_id,
+                                user=message.from_user,
+                                entry=popped,
+                            ),
+                            fallback=_["admin_10"].format(
                                 message.from_user.first_name
                             ),
-                            link_preview_options=no_preview(),
                         )
                         await Ayush.stop_stream(chat_id)
                     except Exception:
@@ -99,9 +105,16 @@ async def skip(cli, message: Message, _, chat_id):
                     except Exception:
                         pass
             if not check:
-                await reply_note(message, 
-                    _["admin_10"].format(message.from_user.first_name),
-                    link_preview_options=no_preview(),
+                await send_card(
+                    message,
+                    queue_ended_card(
+                        _, chat_id,
+                        user=message.from_user,
+                        entry=popped,
+                    ),
+                    fallback=_["admin_10"].format(
+                        message.from_user.first_name
+                    ),
                 )
                 try:
                     return await Ayush.stop_stream(chat_id)
@@ -109,9 +122,16 @@ async def skip(cli, message: Message, _, chat_id):
                     return
         except Exception:
             try:
-                await reply_note(message, 
-                    _["admin_10"].format(message.from_user.first_name),
-                    link_preview_options=no_preview(),
+                await send_card(
+                    message,
+                    queue_ended_card(
+                        _, chat_id,
+                        user=message.from_user,
+                        entry=popped,
+                    ),
+                    fallback=_["admin_10"].format(
+                        message.from_user.first_name
+                    ),
                 )
                 return await Ayush.stop_stream(chat_id)
             except Exception:

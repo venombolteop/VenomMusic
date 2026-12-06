@@ -9,7 +9,7 @@ from pyrogram.enums import ChatType
 from pyrogram.errors import MessageNotModified
 from pyrogram.types import CallbackQuery, Message
 
-from config import BANNED_USERS, CLEANMODE_DELETE_MINS, OWNER_ID
+from config import BANNED_USERS, CLEANMODE_DELETE_MINS
 from strings import command
 from VenomX import app
 from VenomX.utils.database import (
@@ -46,7 +46,7 @@ from VenomX.utils.inline.settings import (
     setting_markup,
     video_quality_markup,
 )
-from VenomX.utils.inline.start import private_panel
+from VenomX.utils.inline.start import private_start_card
 from VenomX.utils.rich_msg import (
     edit_rich,
     pemoji,
@@ -98,13 +98,7 @@ async def settings_back_markup(client, CallbackQuery: CallbackQuery, _):
         print(f"An error occurred: {e}")
 
     if CallbackQuery.message.chat.type == ChatType.PRIVATE:
-        try:
-            await app.resolve_peer(OWNER_ID[0])
-            OWNER = OWNER_ID[0]
-        except Exception:
-            OWNER = None
-        body = f"<p>{rich_esc(_['start_1'].format(app.mention))}</p>"
-        body += private_panel(_, app.username, OWNER)
+        body = await private_start_card(_)
         try:
             await edit_rich(
                 CallbackQuery.message.chat.id, CallbackQuery.message.id, body

@@ -83,6 +83,10 @@ async def is_served_user(user_id: int) -> bool:
     return True
 
 
+async def served_user_count() -> int:
+    return await usersdb.count_documents({"user_id": {"$gt": 0}})
+
+
 async def get_served_users() -> list:
     users_list = []
     async for user in usersdb.find({"user_id": {"$gt": 0}}):
@@ -103,6 +107,10 @@ async def delete_served_user(user_id: int):
 
 
 # Served Chats
+
+
+async def served_chat_count() -> int:
+    return await chatsdb.count_documents({"chat_id": {"$lt": 0}})
 
 
 async def get_served_chats() -> list:

@@ -13,11 +13,18 @@ from VenomX.utils.rich_msg import (
 )
 
 def privacy_html():
+    name = rich_esc(app.name or "VenomMusic")
+    if app.username:
+        name = f'<a href="https://t.me/{app.username}">{name}</a>'
     return (
         rich_heading(f'{pemoji("🔒")} ᴘʀɪᴠᴀᴄʏ ᴢᴏɴᴇ', level=4)
-        + f"<p>{pemoji('🔒')} <b>{rich_esc(app.mention)}</b> ᴘʀɪᴠᴀᴄʏ ꜱᴇᴛᴜᴘ</p>"
-        + f"<p>{pemoji('🔗')} <a href='{config.PRIVACY_LINK}'>ᴘʀɪᴠᴀᴄʏ ᴇxᴇᴄᴜᴛᴏʀ</a></p>"
-        + f"<p>{pemoji('💬')} <a href='{config.SUPPORT_GROUP}'>ꜱᴜᴘᴘᴏʀᴛ ᴛᴇᴀᴍ</a></p>"
+        + "<table bordered striped compact>"
+        + f"<tr><td>{pemoji('🔒')} ʙᴏᴛ</td><td><b>{name}</b></td></tr>"
+        + f"<tr><td>{pemoji('🔗')} ᴘᴏʟɪᴄʏ</td>"
+        + f"<td><a href='{config.PRIVACY_LINK}'>ᴘʀɪᴠᴀᴄʏ ᴇxᴇᴄᴜᴛᴏʀ</a></td></tr>"
+        + f"<tr><td>{pemoji('💬')} ꜱᴜᴘᴘᴏʀᴛ</td>"
+        + f"<td><a href='{config.SUPPORT_GROUP}'>ꜱᴜᴘᴘᴏʀᴛ ᴛᴇᴀᴍ</a></td></tr>"
+        + "</table>"
     )
 
 

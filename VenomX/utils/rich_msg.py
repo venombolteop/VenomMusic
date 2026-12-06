@@ -268,16 +268,11 @@ def rich_md(text: str) -> str:
 
 
 _EMOJI_SORTED = sorted((_EMOJI_DB.keys()), key=len, reverse=True)
-_EMOJI_RE = re.compile(
-    "(" + "|".join(re.escape(k) for k in _EMOJI_SORTED if len(k) >= 2) + ")"
-)
-_EMOJI_SINGLE_RE = re.compile(
-    "(" + "|".join(re.escape(k) for k in _EMOJI_SORTED if len(k) == 1) + ")"
-)
+_EMOJI_RE = re.compile("|".join(map(re.escape, _EMOJI_SORTED)) or r"(?!)")
 
 
 _CODE_SEG_RE = re.compile(r"(<pre\b.*?</pre>|<code\b.*?</code>)", re.DOTALL)
-_P_SEG_RE = re.compile(r"(<p\b[^>]*>.*?</p>)", re.DOTALL)
+_TEXT_BLOCK_RE = re.compile(r"<(p|blockquote|aside|footer)\b[^>]*>(.*?)</\1>", re.DOTALL)
 
 
 def _protect_code(html: str):
@@ -298,19 +293,16 @@ def _restore_code(html: str, stash) -> str:
 
 
 def _nl_fix(html: str) -> str:
-    """Rich paragraphs collapse newlines, so split them into real <p> blocks.
-
-    Line breaks inside <p>…</p> become </p><p> boundaries; <code>/<pre> blocks
-    (inline or standalone) keep their internal newlines.
-    """
+    """Make newlines visible inside text blocks while preserving code and markup."""
     html, stash = _protect_code(html)
-    out = []
-    for seg in _P_SEG_RE.split(html):
-        if seg.startswith("<p"):
-            seg = re.sub(r"\n", "</p><p>", seg)
-            seg = seg.replace("<p></p>", "")
-        out.append(seg)
-    return _restore_code("".join(out), stash)
+
+    def replace_breaks(block):
+        parts = re.split(r"(<[^>]+>)", block[0])
+        for i in range(0, len(parts), 2):
+            parts[i] = re.sub(r"\r\n?|\n", "<br>", parts[i])
+        return "".join(parts)
+
+    return _restore_code(_TEXT_BLOCK_RE.sub(replace_breaks, html), stash)
 
 
 def _protect_custom_emojis(html: str):
@@ -347,7 +339,6 @@ def _beautify(html: str) -> str:
     html = re.sub(r"--(.+?)--", r"<u>\1</u>", html, flags=re.DOTALL)
     html = re.sub(r"~~(.+?)~~", r"<s>\1</s>", html, flags=re.DOTALL)
     html = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", html)
-    html = _restore_code(html, stash)
 
     def _swap(m):
         cid = pick_id(m.group(0))
@@ -360,8 +351,8 @@ def _beautify(html: str) -> str:
     parts = re.split(r"(<[^>]*>)", html)
     for i in range(0, len(parts), 2):
         parts[i] = _EMOJI_RE.sub(_swap, parts[i])
-        parts[i] = _EMOJI_SINGLE_RE.sub(_swap, parts[i])
     html = "".join(parts)
+    html = _restore_code(html, stash)
     html = _restore_custom_emojis(html, emoji_stash)
     return _nl_fix(html)
 
@@ -458,7 +449,7 @@ def md_to_rich(md: str) -> str:
             while i + 1 < len(lines) and lines[i + 1].strip().startswith(">"):
                 i += 1
                 buf.append(lines[i].strip()[1:].strip())
-            out.append("<blockquote>" + rich_esc(" ".join(x for x in buf if x)) + "</blockquote>")
+            out.append(rich_note(rich_esc("\n".join(buf))))
             i += 1
             continue
         para.append(lines[i])
@@ -954,22 +945,28 @@ def _style_status(text: str) -> str:
     """
     if not isinstance(text, str):
         text = str(text)
-    if "<tg-emoji" in text or "<h4" in text:
+    if re.search(r"<(?:h[1-6]|p|table|blockquote|aside|pre|footer|details|tg-button-row)\b", text):
         # already richly built by the caller — leave it alone
         return text
     esc = rich_esc(text)
+    if "<tg-emoji" in esc:
+        return rich_note(esc)
     first, _, rest = esc.partition("\n")
+    first = first.strip()
     lead = ""
     if first and first[0].isprintable() and not first[0].isalnum() \
             and not first[0].isspace() and first[0] not in "&<*-–—([{~`\"'’“_#!?.,:;/|":
         lead = first[0]
-        first = first[1:].lstrip()
-    if len(first) > 64:  # long first lines are bodies, not titles
-        first, rest = lead + " " + first, first + ("\n" + rest if rest else "")
-        lead = ""
-    heading = f"<h4>{pemoji(lead or '💠')} {first.strip()}</h4>"
+        body = first[1:].lstrip("\ufe0f\u200d\u20e3 \t")
+    else:
+        body = first
+    if not body or len(body) > 64:
+        # Long single lines are bodies, not titles; avoid duplicating them.
+        full = esc.strip()
+        return rich_note(full) if full else ""
+    heading = f"<h4>{pemoji(lead or '💠')} {body}</h4>"
     if rest.strip():
-        return heading + f"<blockquote>{rest.strip()}</blockquote>"
+        return heading + rich_note(rest.strip())
     return heading
 
 
@@ -1016,7 +1013,7 @@ async def send_note(chat_id: int, text: str, heading: str | None = None,
     body = ""
     if heading:
         body += rich_heading(f"{pemoji('🎵')} {rich_esc(heading)}", level=4)
-    body += rich_note(rich_esc(text).replace("\n", "<br>"))
+    body += rich_note(rich_esc(text))
     body += rich_button_row(
         rich_button(f"{pemoji('❌')} ᴄʟᴏsᴇ", callback_data="close", style="danger",
                     ),
@@ -1034,7 +1031,7 @@ async def edit_any(mystic, text: str, reply_markup=None) -> bool:
     chat_id, mid = ids_of(mystic)
     if chat_id and mid:
         try:
-            if await edit_rich(chat_id, mid, f"<p>{rich_esc(text)}</p>"):
+            if await edit_rich(chat_id, mid, _style_status(text)):
                 return True
         except Exception:  # noqa: BLE001
             pass
@@ -1049,7 +1046,7 @@ async def edit_any(mystic, text: str, reply_markup=None) -> bool:
 async def reply_note(message, text: str, **kw) -> int | None:
     """Reply to a command with a rich notice card; plain reply is the fallback."""
     try:
-        mid = await send_rich(message.chat.id, f"<p>{rich_esc(text)}</p>")
+        mid = await send_rich(message.chat.id, _style_status(text))
         if not mid and kw.get("reply_markup") is not None:
             await message.reply_text(text, **kw)
         return mid
@@ -1064,7 +1061,7 @@ async def reply_note(message, text: str, **kw) -> int | None:
 async def reply_rich(message, text: str, reply_markup=None) -> int | None:
     """Reply with a rich card; returns the new message id (or None)."""
     try:
-        return await send_rich(message.chat.id, f"<p>{rich_esc(text)}</p>",
+        return await send_rich(message.chat.id, _style_status(text),
                                reply_markup=reply_markup)
     except Exception:  # noqa: BLE001
         return None

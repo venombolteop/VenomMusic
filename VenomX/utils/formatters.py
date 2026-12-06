@@ -2,6 +2,16 @@
 # All rights reserved.
 
 
+import platform
+
+
+def platform_name() -> str:
+    try:
+        return platform.freedesktop_os_release()["PRETTY_NAME"]
+    except (OSError, KeyError):
+        return platform.platform(terse=True)
+
+
 def get_readable_time(seconds: int) -> str:
     count = 0
     ping_time = ""

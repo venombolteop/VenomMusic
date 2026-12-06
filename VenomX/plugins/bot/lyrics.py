@@ -131,7 +131,14 @@ async def lyrics_status(client, message: Message):
     chat_id = message.chat.id
     on = await get_vc_lyrics(chat_id)
     body = rich_heading(f'{pemoji("🎵")} ᴠᴇɴᴏᴍ ʟʏʀɪᴄꜱ ᴘᴀɴᴇʟ', level=4)
-    body += f"<p>Lines ᴍᴏᴠᴇ ᴡɪᴛʜ ᴛʜᴇ ꜱᴏɴɢ ᴛɪᴍᴇ — ᴄʜᴀᴛ-ᴏɴʟʏ\nꜱᴛᴀᴛᴜꜱ: <b>{'ᴏɴ' if on else 'ᴏꜰꜰ'}</b></p>"
+    body += (
+        "<table bordered striped compact>"
+        f"<tr><td>{pemoji('🎧')} ᴍᴏᴅᴇ</td><td>ᴄʜᴀᴛ-ᴏɴʟʏ</td></tr>"
+        f"<tr><td>{pemoji('📡')} ꜱᴛᴀᴛᴜꜱ</td>"
+        f"<td><b>{'ᴏɴ' if on else 'ᴏꜰꜰ'}</b></td></tr>"
+        "</table>"
+        f"<blockquote>{pemoji('✨')} <i>Lyrics move with the song time.</i></blockquote>"
+    )
     body += panel_markup(on)
     await send_rich(chat_id, body)
 
@@ -171,7 +178,14 @@ async def lyrics_toggle(client, CallbackQuery):
     )
 
     body = rich_heading(f'{pemoji("🎵")} ᴠᴇɴᴏᴍ ʟʏʀɪᴄꜱ ᴘᴀɴᴇʟ', level=4)
-    body += f"<p>Lines ᴍᴏᴠᴇ ᴡɪᴛʜ ᴛʜᴇ ꜱᴏɴɢ ᴛɪᴍᴇ — ᴄʜᴀᴛ-ᴏɴʟʏ\nꜱᴛᴀᴛᴜꜱ: <b>{'ᴏɴ' if want_on else 'ᴏꜰꜰ'}</b></p>"
+    body += (
+        "<table bordered striped compact>"
+        f"<tr><td>{pemoji('🎧')} ᴍᴏᴅᴇ</td><td>ᴄʜᴀᴛ-ᴏɴʟʏ</td></tr>"
+        f"<tr><td>{pemoji('📡')} ꜱᴛᴀᴛᴜꜱ</td>"
+        f"<td><b>{'ᴏɴ' if want_on else 'ᴏꜰꜰ'}</b></td></tr>"
+        "</table>"
+        f"<blockquote>{pemoji('✨')} <i>Lyrics move with the song time.</i></blockquote>"
+    )
     body += panel_markup(want_on)
     return await edit_rich(CallbackQuery.message.chat.id, CallbackQuery.message.id, body)
 
@@ -209,7 +223,14 @@ def lang_markup(current: str):
 async def lyrics_lang(client, message: Message):
     current = await get_lyrics_lang(message.chat.id)
     body = rich_heading(f'{pemoji("🌐")} ʟʏʀɪᴄꜱ ʟᴀɴɢᴜᴀɢᴇ ꜱᴇᴛᴜᴘ', level=4)
-    body += f"<p><b>ᴀᴜᴛᴏ</b> = ɢᴇᴛ ᴡʜᴀᴛᴇᴠᴇʀ ᴛʜᴇ ꜱᴏɴɢ ʜᴀꜱ\nᴄᴜʀʀᴇɴᴛ: <b>{LANG_STATES.get(current, current)}</b></p>"
+    body += (
+        "<table bordered striped compact>"
+        f"<tr><td>{pemoji('🌐')} ᴀᴜᴛᴏ</td>"
+        "<td>ɢᴇᴛ ᴡʜᴀᴛᴇᴠᴇʀ ᴛʜᴇ ꜱᴏɴɢ ʜᴀꜱ</td></tr>"
+        f"<tr><td>{pemoji('📡')} ᴄᴜʀʀᴇɴᴛ</td>"
+        f"<td><b>{LANG_STATES.get(current, current)}</b></td></tr>"
+        "</table>"
+    )
     body += lang_markup(current)
     await send_rich(message.chat.id, body)
 
@@ -232,7 +253,14 @@ async def lyrics_lang_cb(client, CallbackQuery):
     lyrics_display.forget(chat_id)
     LOGGER(_LOG).info("lyrics language for chat %s set to %s", chat_id, want)
     body = rich_heading(f'{pemoji("🌐")} ʟʏʀɪᴄꜱ ʟᴀɴɢᴜᴀɢᴇ ꜱᴇᴛᴜᴘ', level=4)
-    body += f"<p><b>ᴀᴜᴛᴏ</b> = ɢᴇᴛ ᴡʜᴀᴛᴇᴠᴇʀ ᴛʜᴇ ꜱᴏɴɢ ʜᴀꜱ\nᴄᴜʀʀᴇɴᴛ: <b>{LANG_STATES.get(want, want)}</b></p>"
+    body += (
+        "<table bordered striped compact>"
+        f"<tr><td>{pemoji('🌐')} ᴀᴜᴛᴏ</td>"
+        "<td>ɢᴇᴛ ᴡʜᴀᴛᴇᴠᴇʀ ᴛʜᴇ ꜱᴏɴɢ ʜᴀꜱ</td></tr>"
+        f"<tr><td>{pemoji('📡')} ᴄᴜʀʀᴇɴᴛ</td>"
+        f"<td><b>{LANG_STATES.get(want, want)}</b></td></tr>"
+        "</table>"
+    )
     body += lang_markup(want)
     return await edit_rich(CallbackQuery.message.chat.id, CallbackQuery.message.id, body)
 

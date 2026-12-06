@@ -12,6 +12,7 @@ import psutil
 from pyrogram import __version__ as pyrover
 from pyrogram import filters
 from pyrogram.types import CallbackQuery
+from pymongo.errors import PyMongoError
 from pytgcalls.__version__ import __version__ as pytgver
 
 import config
@@ -19,19 +20,21 @@ from config import BANNED_USERS
 from strings import command
 from VenomX import Platform, app
 from VenomX.core.userbot import assistants
-from VenomX.misc import SUDOERS, pymongodb
+from VenomX.core.mongo import mongodb
+from VenomX.misc import SUDOERS
 from VenomX.plugins import ALL_MODULES
 from VenomX.utils.database import (
     get_global_tops,
     get_particulars,
     get_queries,
-    get_served_chats,
-    get_served_users,
+    served_chat_count,
+    served_user_count,
     get_sudoers,
     get_top_chats,
     get_topp_users,
 )
 from VenomX.utils.decorators.language import language, languageCB
+from VenomX.utils.formatters import platform_name
 from VenomX.utils.inline.stats import (
     back_stats_buttons,
     back_stats_markup,
@@ -40,6 +43,7 @@ from VenomX.utils.inline.stats import (
     stats_buttons,
     top_ten_stats_markup,
 )
+from VenomX.utils.rich_cards import stats_row, stats_section
 from VenomX.utils.rich_msg import (
     no_preview,
     edit_rich,
@@ -47,28 +51,82 @@ from VenomX.utils.rich_msg import (
     rich_esc,
     rich_heading,
     rich_img,
+    rich_note,
     send_rich,
 )
 
 loop = asyncio.get_running_loop()
 
 
+def _disk_label() -> str:
+    try:
+        disk = psutil.disk_usage("/")
+        used = disk.used / (1024.0 ** 3)
+        total = disk.total / (1024.0 ** 3)
+        return f"{used:.1f} / {total:.1f} GiB"
+    except Exception:  # noqa: BLE001
+        return "—"
+
+
+def _ram_label() -> str:
+    try:
+        vm = psutil.virtual_memory()
+        used = vm.used / (1024.0 ** 3)
+        total = vm.total / (1024.0 ** 3)
+        return f"{used:.1f} / {total:.1f} GiB"
+    except Exception:  # noqa: BLE001
+        return "—"
+
+
+def _cpu_label() -> str:
+    try:
+        freq = psutil.cpu_freq().current
+        return f"{freq / 1000:.2f} GHz" if freq >= 1000 else f"{freq:.0f} MHz"
+    except Exception:  # noqa: BLE001
+        return "—"
+
+
+def _v(value) -> str:
+    return f"<code>{rich_esc(str(value))}</code>"
+
+
+async def _zone_card(_, markup: str, image_url: str) -> str:
+    """Shared 'full stats zone' card: live glance + help text + buttons."""
+    served_chats = await served_chat_count()
+    served_users = await served_user_count()
+    total_queries = await get_queries()
+    body = rich_img(image_url)
+    body += rich_heading(f'{pemoji("📊")} ꜰᴜʟʟ ꜱᴛᴀᴛꜱ ᴢᴏɴᴇ', level=3)
+    body += f"<aside><i>{pemoji('✨')} {rich_esc(_['stats_zone_tagline'])}</i></aside>"
+    body += stats_section(
+        "📌",
+        _["stats_quick_glance"],
+        [
+            stats_row("🧩", _["stats_modules"], _v(len(ALL_MODULES))),
+            stats_row("🛸", _["stats_chats"], _v(served_chats)),
+            stats_row("👤", _["stats_users"], _v(served_users)),
+            stats_row("❤", _["stats_queries"], _v(total_queries)),
+        ],
+        expanded=True,
+    )
+    body += rich_note(rich_esc(_["stats_zone_intro"]))
+    body += rich_note(rich_esc(_["stats_zone_hint"]))
+    body += markup
+    return body
+
+
 @app.on_message(command("STATS_COMMAND") & ~BANNED_USERS)
 @language
 async def stats_global(client, message, _):
-    upl = stats_buttons(_, True if message.from_user.id in SUDOERS else False)
-    body = rich_img(config.STATS_IMG_URL)
-    body += rich_heading(f'{pemoji("📊")} ᴠᴇɴᴏᴍ sᴛᴀᴛs', level=4)
-    body += f"<p>{rich_esc(_['gstats_11'].format(app.mention))}</p>"
-    body += upl
+    is_sudo = getattr(message.from_user, "id", None) in SUDOERS
+    body = await _zone_card(_, stats_buttons(_, is_sudo), config.STATS_IMG_URL)
     mid = await send_rich(message.chat.id, body)
     if not mid:
         # Rich card failed (dead header image, API hiccup) — answer plainly
         # instead of silence.
         try:
             await message.reply_text(
-                f"📊 ᴠᴇɴᴏᴍ sᴛᴀᴛs — @{app.username}\n"
-                + _["gstats_11"].format(f"@{app.username}"),
+                f"@{app.username}\n{_['stats_zone_tagline']}\n{_['stats_zone_hint']}",
                 link_preview_options=no_preview(),
             )
         except Exception:
@@ -155,7 +213,7 @@ async def gstats_global(client, message, _):
     if title is None:
         return await _finish(f"<p>{rich_esc(_['gstats_2'])}</p>", _["gstats_2"])
     title = title.title()
-    upl = get_stats_markup(_, True if message.from_user.id in SUDOERS else False)
+    upl = get_stats_markup(_, True if getattr(message.from_user, "id", None) in SUDOERS else False)
     # rich_img drops missing/non-http thumbs to "" — the card then renders
     # without the image instead of failing as a whole.
     body = rich_img(thumbnail)
@@ -302,8 +360,8 @@ async def overall_stats(client, CallbackQuery, _):
         await CallbackQuery.answer()
     except Exception:
         pass
-    served_chats = len(await get_served_chats())
-    served_users = len(await get_served_users())
+    served_chats = await served_chat_count()
+    served_users = await served_user_count()
     total_queries = await get_queries()
     blocked = len(BANNED_USERS)
     sudoers = len(SUDOERS)
@@ -317,20 +375,39 @@ async def overall_stats(client, CallbackQuery, _):
         ass = "Yes"
     else:
         ass = "No"
-    body = rich_img(config.STATS_IMG_URL)
-    body += rich_heading(f'{pemoji("📊")} ᴠᴇɴᴏᴍ ʙᴏᴛ sᴛᴀᴛs', level=4)
-    body += (
-        f"<p>🧬 ᴍᴏᴅᴜʟᴇꜱ: {mod}</p>"
-        f"<p>🛸 ꜱᴇʀᴠᴇᴅ ᴄʜᴀᴛꜱ: {served_chats}</p>"
-        f"<p>👤 ꜱᴇʀᴠᴇᴅ ᴜꜱᴇʀꜱ: {served_users}</p>"
-        f"<p>🚫 ʙʟᴏᴄᴋᴇᴅ ᴜꜱᴇʀꜱ: {blocked}</p>"
-        f"<p>👑 ꜱᴜᴅᴏ ᴜꜱᴇʀꜱ: {sudoers}</p>"
-        f"<p>❤️ ᴛᴏᴛᴀʟ qᴜᴇʀɪᴇꜱ: {total_queries}</p>"
-        f"<p>💌 ᴀꜱꜱɪꜱᴛᴀɴᴛꜱ: {assistant}</p>"
-        f"<p>🚀 ᴀᴜᴛᴏ ʟᴇᴀᴠɪɴɢ: {ass}</p>"
-        f"<p>⏱ ᴘʟᴀʏ ʟɪᴍɪᴛ: {play_duration} ᴍɪɴꜱ</p>"
-        f"<p>💠 ᴄʟᴇᴀɴ ꜱᴏɴɢ ʟɪᴍ: {song} ᴍɪɴꜱ</p>"
-        f"<p>📕 ᴘʟᴀʏʟɪꜱᴛ ʟɪᴍ: {playlist_limit} / {fetch_playlist}</p>"
+    body = rich_heading(f'{pemoji("📊")} ᴠᴇɴᴏᴍ ʙᴏᴛ sᴛᴀᴛs', level=3)
+    body += f"<aside><i>{rich_esc(_['stats_live_note'])}</i></aside>"
+    body += stats_section(
+        "👥",
+        _["stats_bot_overview"],
+        [
+            stats_row("🧩", _["stats_modules"], _v(mod)),
+            stats_row("🛸", _["stats_chats"], _v(served_chats)),
+            stats_row("👤", _["stats_users"], _v(served_users)),
+            stats_row("🚫", _["stats_blocked"], _v(blocked)),
+            stats_row("👑", _["stats_sudoers"], _v(sudoers)),
+            stats_row("❤", _["stats_queries"], _v(total_queries)),
+            stats_row("💌", _["stats_assistants"], _v(assistant)),
+        ],
+    )
+    body += stats_section(
+        "⚙",
+        _["stats_system"],
+        [
+            stats_row("🚀", _["stats_auto_leave"], rich_esc(ass)),
+            stats_row(
+                "⏱", _["stats_play_limit"],
+                _v(f"{play_duration} {_['stats_minutes']}"),
+            ),
+            stats_row(
+                "💠", _["stats_clean_limit"],
+                _v(f"{song} {_['stats_minutes']}"),
+            ),
+            stats_row(
+                "📖", _["stats_playlist_limit"],
+                _v(f"{playlist_limit} / {fetch_playlist}"),
+            ),
+        ],
     )
     body += upl
     await edit_rich(CallbackQuery.message.chat.id, CallbackQuery.message.id, body)
@@ -338,7 +415,7 @@ async def overall_stats(client, CallbackQuery, _):
 
 @app.on_callback_query(filters.regex("bot_stats_sudo"))
 @languageCB
-async def overall_stats(client, CallbackQuery, _):
+async def sudo_stats(client, CallbackQuery, _):
     if CallbackQuery.from_user.id not in SUDOERS:
         return await CallbackQuery.answer("ᴏɴʟʏ ꜰᴏʀ ꜱᴜᴅᴏ ᴜꜱᴇʀ'ꜱ", show_alert=True)
     callback_data = CallbackQuery.data.strip()
@@ -351,54 +428,74 @@ async def overall_stats(client, CallbackQuery, _):
         await CallbackQuery.answer()
     except Exception:
         pass
-    sc = platform.system()
+    os_name = platform_name()
+    kernel = f"{platform.system()} {platform.release()}".strip()
+    arch = platform.machine() or "—"
     p_core = psutil.cpu_count(logical=False)
     t_core = psutil.cpu_count(logical=True)
-    ram = str(round(psutil.virtual_memory().total / (1024.0**3))) + " GB"
-    try:
-        cpu_freq = psutil.cpu_freq().current
-        if cpu_freq >= 1000:
-            cpu_freq = f"{round(cpu_freq / 1000, 2)}GHz"
-        else:
-            cpu_freq = f"{round(cpu_freq, 2)}MHz"
-    except Exception:
-        cpu_freq = "ᴇʀʀᴏʀ"
-    hdd = psutil.disk_usage("/")
-    total = hdd.total / (1024.0**3)
-    total = str(total)
-    used = hdd.used / (1024.0**3)
-    used = str(used)
-    free = hdd.free / (1024.0**3)
-    free = str(free)
+    ram = _ram_label()
+    cpu_freq = _cpu_label()
+    disk = _disk_label()
     mod = len(ALL_MODULES)
-    db = pymongodb
-    call = db.command("dbstats")
-    datasize = call["dataSize"] / 1024
-    datasize = str(datasize)
-    storage = call["storageSize"] / 1024
-    objects = call["objects"]
-    collections = call["collections"]
+    try:
+        db_stats = await mongodb.command("dbstats")
+    except PyMongoError:
+        db_stats = {}
+    storage = db_stats.get("storageSize")
+    storage_label = f"{storage / (1024 ** 2):.1f} MiB" if storage is not None else "—"
 
-    served_chats = len(await get_served_chats())
-    served_users = len(await get_served_users())
+    served_chats = await served_chat_count()
+    served_users = await served_user_count()
     total_queries = await get_queries()
     blocked = len(BANNED_USERS)
     sudoers = len(await get_sudoers())
-    body = rich_img(config.STATS_IMG_URL)
-    body += rich_heading(f'{pemoji("🖥")} ᴠᴇɴᴏᴍ ꜱᴜᴅᴏ ꜱᴛᴀᴛꜱ', level=4)
-    body += (
-        f"<p>🧬 ᴍᴏᴅᴜʟᴇꜱ: {mod}</p>"
-        f"<p>🛡 ᴘʟᴀᴛꜰᴏʀᴍ: {rich_esc(sc)}</p>"
-        f"<p>💾 ʀᴀᴍ: {rich_esc(ram)}</p>"
-        f"<p>⚙ ᴄᴏʀᴇꜱ: {p_core} / {t_core}</p>"
-        f"<p>⏩ ᴄᴘᴜ: {rich_esc(cpu_freq)}</p>"
-        f"<p>🐍 ᴘʏᴛʜᴏɴ: {rich_esc(pyver.split()[0])}</p>"
-        f"<p>🚩 ᴘʏʀᴏɢʀᴀᴍ: {rich_esc(pyrover)}</p>"
-        f"<p>📞 ᴘʏ-ᴛɢᴄᴀʟʟꜱ: {rich_esc(pytgver)}</p>"
-        f"<p>🌩 ꜱᴛᴏʀᴇᴅ: {rich_esc(total[:4])} ɢɪʙ / {rich_esc(used[:4])} / {rich_esc(free[:4])}</p>"
-        f"<p>🛸 ᴄʜᴀᴛꜱ: {served_chats} 👤 ᴜꜱᴇʀꜱ: {served_users}</p>"
-        f"<p>❤️ qᴜᴇʀɪᴇꜱ: {total_queries}</p>"
-        f"<p>🗂 ᴅʙ: {rich_esc(storage)} ᴍʙ · {collections} ᴄᴏʟ · {objects} ᴋᴇʏꜱ</p>"
+    assistant = len(assistants)
+    body = rich_heading(f'{pemoji("🖥")} ᴠᴇɴᴏᴍ ꜱᴜᴅᴏ ꜱᴛᴀᴛꜱ', level=3)
+    body += f"<aside><i>{pemoji('✨')} {rich_esc(_['stats_live_note'])}</i></aside>"
+    body += stats_section(
+        "💻",
+        _["stats_server"],
+        [
+            stats_row("🛡", _["stats_platform"], rich_esc(os_name)),
+            stats_row("🧠", _["stats_kernel"], _v(kernel)),
+            stats_row("🧬", _["stats_arch"], _v(arch)),
+            stats_row("💾", _["stats_ram"], _v(ram)),
+            stats_row("⚙", _["stats_cores"], _v(f"{p_core or '—'} / {t_core or '—'}")),
+            stats_row("⏩", _["stats_cpu"], _v(cpu_freq)),
+            stats_row("🌩", _["stats_disk"], _v(disk)),
+        ],
+        expanded=True,
+    )
+    body += stats_section(
+        "🧩",
+        _["stats_versions"],
+        [
+            stats_row("🐍", _["stats_python"], _v(pyver.split()[0])),
+            stats_row("🚩", _["stats_pyrogram"], _v(pyrover)),
+            stats_row("📞", _["stats_pytgcalls"], _v(pytgver)),
+        ],
+    )
+    body += stats_section(
+        "🌐",
+        _["stats_mongo"],
+        [
+            stats_row("🗂", _["stats_db_storage"], _v(storage_label)),
+            stats_row("📦", _["stats_db_collections"], _v(db_stats.get("collections", "—"))),
+            stats_row("🔑", _["stats_db_objects"], _v(db_stats.get("objects", "—"))),
+        ],
+    )
+    body += stats_section(
+        "👥",
+        _["stats_bot_overview"],
+        [
+            stats_row("🧩", _["stats_modules"], _v(mod)),
+            stats_row("🛸", _["stats_chats"], _v(served_chats)),
+            stats_row("👤", _["stats_users"], _v(served_users)),
+            stats_row("❤", _["stats_queries"], _v(total_queries)),
+            stats_row("🚫", _["stats_blocked"], _v(blocked)),
+            stats_row("👑", _["stats_sudoers"], _v(sudoers)),
+            stats_row("💌", _["stats_assistants"], _v(assistant)),
+        ],
     )
     body += upl
     await edit_rich(CallbackQuery.message.chat.id, CallbackQuery.message.id, body)
@@ -418,29 +515,28 @@ async def back_buttons(client, CallbackQuery, _):
     mid = CallbackQuery.message.id
     if command == "TOPMARKUPGET":
         body = rich_img(config.GLOBAL_IMG_URL)
-        body += rich_heading(f'{pemoji("📊")} ᴛᴏᴘ ꜱᴛᴀᴛꜱ ᴠɪᴇᴡ', level=4)
-        body += f"<p>{rich_esc(_['gstats_9'])}</p>"
+        body += rich_heading(f'{pemoji("📊")} ᴛᴏᴘ ꜱᴛᴀᴛꜱ ᴠɪᴇᴡ', level=3)
+        body += f"<aside><i>{pemoji('✨')} {rich_esc(_['stats_zone_tagline'])}</i></aside>"
+        body += rich_note(rich_esc(_["stats_top_hint"]))
         body += top_ten_stats_markup(_)
         await edit_rich(chat_id, mid, body)
     if command == "GlobalStats":
-        body = rich_img(config.GLOBAL_IMG_URL)
-        body += rich_heading(f'{pemoji("📊")} ꜰᴜʟʟ ꜱᴛᴀᴛꜱ ᴢᴏɴᴇ', level=4)
-        body += (
-            f"<p>{rich_esc(_['gstats_10'].format(app.mention))}</p>"
-            + get_stats_markup(
+        body = await _zone_card(
+            _,
+            get_stats_markup(
                 _,
                 True if CallbackQuery.from_user.id in SUDOERS else False,
-            )
+            ),
+            config.GLOBAL_IMG_URL,
         )
         await edit_rich(chat_id, mid, body)
     if command == "GETSTATS":
-        body = rich_img(config.STATS_IMG_URL)
-        body += rich_heading(f'{pemoji("📊")} ꜰᴜʟʟ ꜱᴛᴀᴛꜱ ᴢᴏɴᴇ', level=4)
-        body += (
-            f"<p>{rich_esc(_['gstats_11'].format(app.mention))}</p>"
-            + stats_buttons(
+        body = await _zone_card(
+            _,
+            stats_buttons(
                 _,
                 True if CallbackQuery.from_user.id in SUDOERS else False,
-            )
+            ),
+            config.STATS_IMG_URL,
         )
         await edit_rich(chat_id, mid, body)

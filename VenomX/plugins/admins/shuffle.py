@@ -12,6 +12,7 @@ from strings import command
 from VenomX import app
 from VenomX.misc import db
 from VenomX.utils.decorators import AdminRightsCheck
+from VenomX.utils.rich_cards import send_card, shuffle_card
 from VenomX.utils.rich_msg import reply_note, status_card
 
 
@@ -33,4 +34,8 @@ async def admins(Client, message: Message, _, chat_id):
         return await reply_note(message, _["admin_22"])
     random.shuffle(check)
     check.insert(0, popped)
-    await reply_note(message, _["admin_23"].format(message.from_user.mention))
+    return await send_card(
+        message,
+        shuffle_card(_, chat_id, user=message.from_user, count=len(check)),
+        fallback=_["admin_23"].format(message.from_user.mention),
+    )

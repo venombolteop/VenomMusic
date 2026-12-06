@@ -27,6 +27,7 @@ from VenomX.utils.rich_msg import (
     rich_heading,
     rich_img,
     rich_md,
+    rich_note,
     send_rich,
 )
 
@@ -232,7 +233,7 @@ async def helper_private(
         language = await get_lang(chat_id)
         _ = get_string(language)
         body_top = rich_img(START_IMG_URL) if START_IMG_URL else ""
-        body_top += f"<p>{rich_esc(_['help_1'])}</p>"
+        body_top += rich_note(rich_esc(_['help_1']))
         await send_rich(chat_id, body_top + body)
 
 
@@ -242,7 +243,7 @@ async def help_com_group(client, message: Message, _):
     await send_rich(
         message.chat.id,
         rich_heading(f'{pemoji("📚")} ᴠᴇɴᴏᴍ HELP', level=4)
-        + f"<p>{rich_esc(_['help_2'])}</p>"
+        + rich_note(rich_esc(_['help_2']))
         + private_help_panel(_),
     )
 
@@ -273,7 +274,7 @@ async def help_button(client, query):
         prev_page_num = int(mod_match.group(2))
         close = bool(int(mod_match.group(3)))
         text = (
-            f"<b><u>ʜᴇʟᴘ ɢᴜɪᴅᴇ ꜰᴏʀ {rich_esc(HELPABLE[module].__MODULE__)}:</u></b>"
+            f"<b><u>ʜᴇʟᴘ ɢᴜɪᴅᴇ ꜰᴏʀ {rich_esc(HELPABLE[module].__MODULE__)}:</u></b>\n"
             + rich_md(HELPABLE[module].__HELP__)
         )
         key = rich_button_row(
@@ -281,20 +282,24 @@ async def help_button(client, query):
             rich_button(f"{pemoji('❌')} ᴄʟᴏsᴇ", callback_data="close", style="danger"),
         )
         body = rich_heading(f'{pemoji("📖")} ᴍᴏᴅᴜʟᴇ ɢᴜɪᴅᴇ', level=4)
-        body += f"<p>{text}</p>"
+        body += rich_note(text)
         body += key
         await edit_rich(chat_id, mid, body)
     elif prev_match:
         curr_page = int(prev_match.group(1))
         close = bool(int(prev_match.group(2)))
-        body = f"<p><b>{rich_esc(top_text)}</b></p>" + await paginate_modules(
+        body = rich_heading(
+            f'{pemoji("📚")} {rich_esc(top_text)}', level=4
+        ) + await paginate_modules(
             curr_page, chat_id, close=close
         )
         await edit_rich(chat_id, mid, body)
     elif next_match:
         next_page = int(next_match.group(1))
         close = bool(int(next_match.group(2)))
-        body = f"<p><b>{rich_esc(top_text)}</b></p>" + await paginate_modules(
+        body = rich_heading(
+            f'{pemoji("📚")} {rich_esc(top_text)}', level=4
+        ) + await paginate_modules(
             next_page, chat_id, close=close
         )
         await edit_rich(chat_id, mid, body)
@@ -309,7 +314,7 @@ async def help_button(client, query):
             rich_button(f"{pemoji('❌')} ᴄʟᴏsᴇ", callback_data="close", style="danger"),
         )
         body = rich_heading(f'{pemoji("🎧")} {rich_esc(helper_key)}', level=4)
-        body += f"<p>{rich_md(formatted_text)}</p>"
+        body += rich_note(rich_md(formatted_text))
         body += key
         try:
             await edit_rich(chat_id, mid, body)

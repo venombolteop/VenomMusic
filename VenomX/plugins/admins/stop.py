@@ -20,6 +20,7 @@ from VenomX.utils.database import (
     is_nonadmin_chat,
     set_loop,
 )
+from VenomX.utils.rich_cards import send_card, stopped_card
 from VenomX.utils.rich_msg import (
     pemoji,
     rich_button,
@@ -28,7 +29,6 @@ from VenomX.utils.rich_msg import (
     rich_heading,
     reply_note,
     send_rich,
-    status_card,
 )
 
 
@@ -95,6 +95,15 @@ async def stop_music(cli, message: Message):
             await check[0].get("mystic").delete()
     except Exception:
         pass
+    try:
+        entry = (db.get(chat_id) or [{}])[0]
+    except Exception:
+        entry = {}
+    mention = message.from_user.mention
     await Ayush.stop_stream(chat_id)
     await set_loop(chat_id, 0)
-    await reply_note(message, _["admin_9"].format(message.from_user.mention))
+    await send_card(
+        message,
+        stopped_card(_, chat_id, user=message.from_user, entry=entry),
+        _["admin_9"].format(mention),
+    )
