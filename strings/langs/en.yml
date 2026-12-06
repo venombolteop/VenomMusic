@@ -74,6 +74,7 @@ admin_34 : "❌➻ Failed to seek the current stream."
 # Bot 
 
 # Start
+start_tagline: "Premium Telegram music streaming bot with a next-gen rich UI."
 start_1 : "Hey, I am {0} 🥀.\n\n➻ I'm a Telegram streaming bot with some useful features.\n\nSupporting platforms: YouTube, Spotify, SoundCloud etc.\n\nFeel free to add me to your groups."
 start_2 : "Hey,\n this is {0}\n\nA fast and powerful music player bot with some awesome features.\n\nAssistant username: @{1}\nAssistant ID: {2}"
 start_3 : "The owner of {0}, {1} just joined your chat."

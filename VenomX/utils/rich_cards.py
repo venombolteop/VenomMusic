@@ -9,6 +9,7 @@ import html as _html
 
 from VenomX.utils.formatters import seconds_to_min
 from VenomX.utils.rich_msg import (
+    rich_note,
     no_preview,
     pemoji,
     reply_note,
@@ -328,12 +329,10 @@ def startup_card(
         _row("⚙", "PyTgCalls", f"v{rich_esc(tgcalls_version)}"),
     ]
     body += _table(rows)
-    body += (
-        "<blockquote>"
+    body += rich_note(
         f"{pemoji('🚀')} <b>Ready to play music</b><br>"
         f"{pemoji('💎')} <b>Premium UI active</b><br>"
         f"{pemoji('🔥')} <b>Voicechat connected</b>"
-        "</blockquote>"
     )
     if username:
         body += rich_button_row(

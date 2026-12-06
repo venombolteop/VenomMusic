@@ -14,6 +14,7 @@ from VenomX.utils import bot_sys_stats
 from VenomX.utils.decorators.language import language
 from VenomX.utils.inline import support_group_markup
 from VenomX.utils.rich_msg import (
+    rich_note,
     no_preview,
     edit_rich,
     pemoji,
@@ -31,7 +32,7 @@ async def ping_com(client, message, _):
         message.chat.id,
         rich_img(PING_IMG_URL)
         + rich_heading(f'{pemoji("🏓")} ᴠᴇɴᴏᴍ ᴘɪɴɢ ᴄʜᴇᴄᴋ', level=4)
-        + f"<p>{rich_esc(_['ping_1'].format(app.mention))}</p>"
+        + rich_note(rich_esc(_['ping_1'].format(app.mention)))
         + support_group_markup(_),
     )
     start = datetime.now()

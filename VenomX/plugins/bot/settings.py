@@ -48,6 +48,7 @@ from VenomX.utils.inline.settings import (
 )
 from VenomX.utils.inline.start import private_start_card
 from VenomX.utils.rich_msg import (
+    rich_note,
     edit_rich,
     pemoji,
     rich_button,
@@ -61,7 +62,7 @@ from VenomX.utils.rich_msg import (
 def _settings_head(_, chat_title, chat_id):
     return (
         rich_heading(f'{pemoji("⚙")} ᴠᴇɴᴏᴍ ꜱᴇᴛᴛɪɴɢꜱ ᴄᴇɴᴛᴇʀ', level=4)
-        + f"<p>{rich_esc(_['setting_1'].format(chat_title, chat_id))}</p>"
+        + rich_note(rich_esc(_['setting_1'].format(chat_title, chat_id)))
     )
 
 

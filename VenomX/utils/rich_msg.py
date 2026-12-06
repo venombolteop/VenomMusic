@@ -159,8 +159,8 @@ def rich_button_row(*buttons: str, align: str = "") -> str:
 
 
 def rich_note(text: str) -> str:
-    """Block-quoted note block — draws attention like a callout card."""
-    return f"<blockquote>{text}</blockquote>"
+    """Render inline rich text as a centered, italic Telegram pull quote."""
+    return f"<aside><i>{text}</i></aside>"
 
 
 def rich_kv(label: str, value) -> str:
@@ -449,7 +449,8 @@ def md_to_rich(md: str) -> str:
             while i + 1 < len(lines) and lines[i + 1].strip().startswith(">"):
                 i += 1
                 buf.append(lines[i].strip()[1:].strip())
-            out.append(rich_note(rich_esc("\n".join(buf))))
+            quote = rich_esc("\n".join(buf))
+            out.append(f"<blockquote>{quote}</blockquote>")
             i += 1
             continue
         para.append(lines[i])
@@ -1007,8 +1008,7 @@ async def send_note(chat_id: int, text: str, heading: str | None = None,
                     style: str = "primary") -> int | None:
     """One-off rich notice card (admin actions, statuses, log lines).
 
-    Callout-blockquote body so the note pops against chat background, and a
-    single centered close row.
+    Show the note above a centered close row.
     """
     body = ""
     if heading:

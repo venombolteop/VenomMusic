@@ -137,7 +137,7 @@ async def stats_global(client, message, _):
 @language
 async def gstats_global(client, message, _):
     mystic = await send_rich(
-        message.chat.id, f"<p>{rich_esc(_['gstats_1'])}</p>"
+        message.chat.id, rich_note(rich_esc(_["gstats_1"]))
     )
     if not mystic:
         # Status card failed — answer now so the command is never silent.
@@ -165,7 +165,7 @@ async def gstats_global(client, message, _):
     stats = await get_global_tops()
     if not stats:
         await asyncio.sleep(1)
-        return await _finish(f"<p>{rich_esc(_['gstats_2'])}</p>", _["gstats_2"])
+        return await _finish(rich_note(rich_esc(_["gstats_2"])), _["gstats_2"])
 
     def get_stats():
         results = {}
@@ -198,7 +198,7 @@ async def gstats_global(client, message, _):
         print(e)
         return
     if videoid is None:
-        return await _finish(f"<p>{rich_esc(_['gstats_2'])}</p>", _["gstats_2"])
+        return await _finish(rich_note(rich_esc(_["gstats_2"])), _["gstats_2"])
     try:
         (
             title,
@@ -211,7 +211,7 @@ async def gstats_global(client, message, _):
         # A dead lookup must not leave the command unanswered.
         title, thumbnail = None, None
     if title is None:
-        return await _finish(f"<p>{rich_esc(_['gstats_2'])}</p>", _["gstats_2"])
+        return await _finish(rich_note(rich_esc(_["gstats_2"])), _["gstats_2"])
     title = title.title()
     upl = get_stats_markup(_, True if getattr(message.from_user, "id", None) in SUDOERS else False)
     # rich_img drops missing/non-http thumbs to "" — the card then renders
@@ -259,7 +259,7 @@ async def top_users_ten(client, CallbackQuery: CallbackQuery, _):
     if not stats:
         await asyncio.sleep(1)
         return await edit_rich(
-            chat_id_cb, mid, f"<p>{rich_esc(_['gstats_2'])}</p>{upl}"
+            chat_id_cb, mid, rich_note(rich_esc(_["gstats_2"])) + upl
         )
     queries = await get_queries()
 
@@ -313,7 +313,7 @@ async def top_users_ten(client, CallbackQuery: CallbackQuery, _):
         return
     if got is None:
         return await edit_rich(
-            chat_id_cb, mid, f"<p>{rich_esc(_['gstats_2'])}</p>{upl}"
+            chat_id_cb, mid, rich_note(rich_esc(_["gstats_2"])) + upl
         )
     msg, list_arranged = got
     limit = 0

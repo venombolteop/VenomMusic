@@ -9,13 +9,13 @@ from typing import Union
 from config import GITHUB_REPO, OWNER_ID, START_IMG_URL, SUPPORT_CHANNEL, SUPPORT_GROUP
 from VenomX import app
 from VenomX.utils.rich_msg import (
+    rich_note,
     pemoji,
     rich_button,
     rich_button_row,
     rich_esc,
     rich_heading,
     rich_img,
-    rich_note,
     rich_url_button,
 )
 
@@ -38,9 +38,12 @@ async def private_start_card(_):
     paragraphs = [part.strip() for part in intro.split("\n\n") if part.strip()]
     body = rich_img(START_IMG_URL)
     body += rich_heading(f'{pemoji("🎵")} {rich_esc(app.name or "VenomMusic")}', level=3)
+    body += rich_note(f"{pemoji('✨')} {rich_esc(_['start_tagline'])}")
     if paragraphs:
         body += rich_note(f"{pemoji('👋')} {paragraphs[0]}")
-        body += "".join(rich_note(part) for part in paragraphs[1:])
+    if len(paragraphs) > 1:
+        description = "<br><br>".join(paragraphs[1:])
+        body += rich_note(description)
     return body + private_panel(_, app.username, owner)
 
 

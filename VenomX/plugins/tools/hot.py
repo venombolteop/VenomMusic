@@ -11,7 +11,7 @@ from strings import command
 from VenomX import app
 from VenomX.utils.database import get_top_tracks
 from VenomX.utils.decorators.language import language
-from VenomX.utils.rich_msg import pemoji, reply_note, rich_esc, rich_heading, send_rich
+from VenomX.utils.rich_msg import pemoji, reply_note, rich_esc, rich_heading, rich_note, send_rich
 
 
 @app.on_message(command("HOT_COMMAND") & filters.group & ~BANNED_USERS)
@@ -31,10 +31,8 @@ async def hot_chart(client, message, _):
     body = (
         rich_heading(f"{pemoji('🔥')} ᴠᴇɴᴏᴍ ʜᴏᴛ ᴄʜᴀʀᴛ", level=4)
         + "<hr/>"
-        + "<aside>"
-        + f"{pemoji('📊')} ᴛᴏᴘ ᴏꜰ ᴛʜɪꜱ ᴄʜᴀᴛ"
-        + "</aside>"
-        + "<blockquote>" + "<br>".join(lines) + "</blockquote>"
+        + rich_note(f"{pemoji('📊')} ᴛᴏᴘ ᴏꜰ ᴛʜɪꜱ ᴄʜᴀᴛ")
+        + rich_note("<br>".join(lines))
         + f"<footer>{pemoji('🎯')} ꜱᴛʀᴇᴀᴍ ꜱᴏɴɢꜱ ᴛᴏ ᴄʟɪᴍʙ ᴛʜᴇ ʙᴏᴀʀᴅ</footer>"
     )
     await send_rich(message.chat.id, body)

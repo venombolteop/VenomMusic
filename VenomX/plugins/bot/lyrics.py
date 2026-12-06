@@ -27,6 +27,7 @@ from VenomX.utils.database import (
 )
 from VenomX.utils.decorators.admins import AdminRightsCheck
 from VenomX.utils.rich_msg import (
+    rich_note,
     edit_rich,
     pemoji,
     rich_button,
@@ -137,8 +138,8 @@ async def lyrics_status(client, message: Message):
         f"<tr><td>{pemoji('📡')} ꜱᴛᴀᴛᴜꜱ</td>"
         f"<td><b>{'ᴏɴ' if on else 'ᴏꜰꜰ'}</b></td></tr>"
         "</table>"
-        f"<blockquote>{pemoji('✨')} <i>Lyrics move with the song time.</i></blockquote>"
     )
+    body += rich_note(f"{pemoji('✨')} Lyrics move with the song time.")
     body += panel_markup(on)
     await send_rich(chat_id, body)
 
@@ -184,8 +185,8 @@ async def lyrics_toggle(client, CallbackQuery):
         f"<tr><td>{pemoji('📡')} ꜱᴛᴀᴛᴜꜱ</td>"
         f"<td><b>{'ᴏɴ' if want_on else 'ᴏꜰꜰ'}</b></td></tr>"
         "</table>"
-        f"<blockquote>{pemoji('✨')} <i>Lyrics move with the song time.</i></blockquote>"
     )
+    body += rich_note(f"{pemoji('✨')} Lyrics move with the song time.")
     body += panel_markup(want_on)
     return await edit_rich(CallbackQuery.message.chat.id, CallbackQuery.message.id, body)
 

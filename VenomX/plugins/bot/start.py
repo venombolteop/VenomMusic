@@ -35,6 +35,7 @@ from VenomX.utils.formatters import get_readable_time
 from VenomX.utils.functions import MARKDOWN, WELCOMEHELP
 from VenomX.utils.inline.start import linked_bot, private_start_card, start_pannel
 from VenomX.utils.rich_msg import (
+    rich_note,
     edit_any,
     edit_rich,
     pemoji,
@@ -85,10 +86,7 @@ async def start_comm(client, message: Message, _):
         name = message.text.split(None, 1)[1]
         if name[0:4] == "help":
             body = rich_img(START_IMG_URL) if config.START_IMG_URL else ""
-            body += (
-                f"<blockquote>{rich_esc(_['help_1']).replace(chr(10), '<br>')}"
-                "</blockquote>"
-            )
+            body += rich_note(rich_esc(_["help_1"]))
             body += await paginate_modules(0, chat_id, close=True)
             return await send_rich(chat_id, body)
         if name[0:4] == "song":
@@ -97,7 +95,7 @@ async def start_comm(client, message: Message, _):
                 rich_heading(
                     f'{pemoji("🎵")} ꜱᴏɴɢ ᴘʟᴀʏʙᴀᴄᴋ', level=4
                 )
-                + f"<blockquote>{rich_esc(_['song_2']).replace(chr(10), '<br>')}</blockquote>",
+                + rich_note(rich_esc(_["song_2"])),
             )
             return
         if name == "mkdwn_help":
@@ -123,7 +121,7 @@ async def start_comm(client, message: Message, _):
                 await asyncio.sleep(1)
                 return await edit_rich(
                     chat_id, mid,
-                    f"<blockquote>{rich_esc(_['ustats_1'])}</blockquote>",
+                    rich_note(rich_esc(_["ustats_1"])),
                 )
 
             def get_stats():
@@ -168,7 +166,7 @@ async def start_comm(client, message: Message, _):
             if got is None:
                 return await edit_rich(
                     chat_id, mid,
-                    f"<blockquote>{rich_esc(_['ustats_1'])}</blockquote>",
+                    rich_note(rich_esc(_["ustats_1"])),
                 )
             videoid, msg = got
             thumbnail = await Platform.youtube.thumbnail(videoid, True)
@@ -176,7 +174,7 @@ async def start_comm(client, message: Message, _):
             body += rich_heading(
                 f'{pemoji("📊")} ᴛᴏᴘ ᴛʀᴀᴄᴋꜱ', level=4
             )
-            body += f"<blockquote>{msg.replace(chr(10), '<br>')}</blockquote>"
+            body += rich_note(msg)
             await edit_rich(chat_id, mid, body)
             return
         if name[0:3] == "sud":
@@ -205,7 +203,7 @@ async def start_comm(client, message: Message, _):
                     rich_heading(
                         f'{pemoji("❌")} ʟʏʀɪᴄꜱ ɴᴏᴛ ꜰᴏᴜɴᴅ', level=4
                     )
-                    + f"<blockquote>{rich_esc('Failed to get lyrics.')}</blockquote>",
+                    + rich_note("Failed to get lyrics."),
                 )
                 return
         if name[0:3] == "del":
@@ -232,7 +230,7 @@ async def start_comm(client, message: Message, _):
                     rich_heading(
                         f'{pemoji("❌")} ᴛʀᴀᴄᴋ ɴᴏᴛ ꜰᴏᴜɴᴅ', level=4
                     )
-                    + f"<blockquote>{rich_esc('ᴜɴᴀʙʟᴇ ᴛᴏ ꜰɪɴᴅ ᴛʜᴀᴛ ᴛʀᴀᴄᴋ ᴏɴ ʏᴏᴜᴛᴜʙᴇ.')}</blockquote>",
+                    + rich_note("ᴜɴᴀʙʟᴇ ᴛᴏ ꜰɪɴᴅ ᴛʜᴀᴛ ᴛʀᴀᴄᴋ ᴏɴ ʏᴏᴜᴛᴜʙᴇ."),
                 )
                 return
             for result in search_result:
@@ -341,13 +339,11 @@ async def welcome(client, message: Message):
                     f'{pemoji("🎵")} {rich_esc(app.name or "VenomMusic")}',
                     level=3,
                 )
-                body += (
-                    f"<aside>{pemoji('👋')} <i>Thanks for adding me to this "
-                    "group. I am ready to stream music in your voice chat.</i></aside>"
+                body += rich_note(
+                    f"{pemoji('👋')} Thanks for adding me to this "
+                    "group. I am ready to stream music in your voice chat."
                 )
-                body += "<blockquote>" + text.replace(
-                    "\n", "<br>"
-                ) + "</blockquote>"
+                body += rich_note(text)
                 body += out
                 await send_rich(chat_id, body)
             if member.id in config.OWNER_ID:

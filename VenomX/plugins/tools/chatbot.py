@@ -17,6 +17,7 @@ from VenomX.utils.ai import enabled as ai_enabled
 from VenomX.utils.ai import memory as mem
 from VenomX.utils.ai.safety import redact, threat
 from VenomX.utils.rich_msg import (
+    rich_note,
     edit_rich,
     md_to_rich,
     send_rich,
@@ -27,8 +28,8 @@ _LOGO = "🤖"
 _ERR = "cockpit se jawab nahi mila — thodi der baaad."
 _ON = (
     f"{_LOGO} <b><mark>AI Chat ON</mark></b>\n"
-    "<blockquote>Ab kuch bhi bolo — bina command ke jawab dungi 🤌</blockquote>\n"
-    "<footer>Off karne ke liye <code>/chatbot off</code></footer>"
+    + rich_note("Ab kuch bhi bolo — bina command ke jawab dungi 🤌")
+    + "<footer>Off karne ke liye <code>/chatbot off</code></footer>"
 )
 _OFF = "🤖 <b>AI chat off.</b> Phir /ai se jaldi milte hai."
 

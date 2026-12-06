@@ -221,7 +221,7 @@ async def helper_private(
         await edit_rich(
             chat_id,
             update.message.id,
-            rich_img(START_IMG_URL) + body if START_IMG_URL else body,
+            rich_img(START_IMG_URL) + rich_note(rich_esc(_["help_1"])) + body,
         )
     else:
         chat_id = update.chat.id
@@ -285,22 +285,12 @@ async def help_button(client, query):
         body += rich_note(text)
         body += key
         await edit_rich(chat_id, mid, body)
-    elif prev_match:
-        curr_page = int(prev_match.group(1))
-        close = bool(int(prev_match.group(2)))
-        body = rich_heading(
-            f'{pemoji("📚")} {rich_esc(top_text)}', level=4
-        ) + await paginate_modules(
+    elif prev_match or next_match:
+        page = prev_match or next_match
+        curr_page = int(page.group(1))
+        close = bool(int(page.group(2)))
+        body = rich_note(rich_esc(top_text)) + await paginate_modules(
             curr_page, chat_id, close=close
-        )
-        await edit_rich(chat_id, mid, body)
-    elif next_match:
-        next_page = int(next_match.group(1))
-        close = bool(int(next_match.group(2)))
-        body = rich_heading(
-            f'{pemoji("📚")} {rich_esc(top_text)}', level=4
-        ) + await paginate_modules(
-            next_page, chat_id, close=close
         )
         await edit_rich(chat_id, mid, body)
     elif helper_match:

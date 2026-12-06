@@ -13,6 +13,7 @@ from VenomX import app
 from VenomX.utils.database import get_lang, set_lang
 from VenomX.utils.decorators import ActualAdminCB, language, languageCB
 from VenomX.utils.rich_msg import (
+    rich_note,
     edit_rich,
     pemoji,
     rich_button,
@@ -62,7 +63,7 @@ def lanuages_keyboard(_):
 
 def languages_panel(_, title, chat_id):
     body = rich_heading(f'{pemoji("🌐")} ᴋᴏɴᴅᴏ ᴋɪ ᴠᴇɴᴏᴍ ʙʜᴀsʜᴀ?', level=4)
-    body += f"<p>{rich_esc(_['setting_1'].format(title, chat_id))}</p>"
+    body += rich_note(rich_esc(_['setting_1'].format(title, chat_id)))
     body += lanuages_keyboard(_)
     return body
 
