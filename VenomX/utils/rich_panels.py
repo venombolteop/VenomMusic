@@ -24,6 +24,7 @@ from VenomX.utils.rich_msg import (
     get_anchor,
     pemoji,
     rich_note,
+    rich_note_lines,
     rich_url_button,
     rich_button,
     rich_button_row,
@@ -228,13 +229,9 @@ def _body(
     ):
         title_txt = f'<a href="https://youtu.be/{videoid}">{title_txt}</a>'
     # Pull-quote card: centered track info with highlighted values.
-    body += (
-        "<aside>"
-        f"{pemoji('🎵')} <b>{title_txt}</b><br>"
-        f"{pemoji('⏱')} <mark>{rich_esc(duration_min)} ᴍɪɴꜱ</mark><br>"
-        f"{pemoji('🎤')} {rich_esc(user_name)}"
-        "</aside>"
-    )
+    body += rich_note(f"{pemoji('🎵')} <b>{title_txt}</b>")
+    body += rich_note(f"{pemoji('⏱')} <mark>{rich_esc(duration_min)} ᴍɪɴꜱ</mark>")
+    body += rich_note(f"{pemoji('🎤')} {rich_esc(user_name)}")
     body += f"<footer>{pemoji('📡')} ᴘʟᴀʏɪɴɢ ᴠɪᴀ {rich_esc(src or 'ᴠᴇɴᴏᴍ ᴘʀᴇᴍɪᴜᴍ')}</footer>"
     body += rich_button_row(
         rich_url_button(f"{pemoji('💬')} ꜱᴜᴘᴘᴏʀᴛ", "https://t.me/venom_chatting"),
@@ -447,7 +444,7 @@ async def notice_card(
     if thumb:
         html += rich_img(thumb)
     if body_text:
-        html += rich_note(rich_esc(body_text).replace("\n", "<br>"))
+        html += rich_note_lines(body_text)
     html += rich_button_row(
         rich_button(f"{pemoji('❌')} ᴄʟᴏꜱᴇ", callback_data="close", style="danger"),
         align="center",

@@ -29,6 +29,7 @@ from VenomX.utils.rich_msg import (
     rich_esc,
     rich_heading,
     rich_img,
+    rich_note,
     send_rich,
 )
 
@@ -56,16 +57,16 @@ def get_duration(playing):
 def player_html(_, image, title, stream_type, user, run_info, cplay, videoid):
     body = rich_img(image)
     body += rich_heading(f'{pemoji("🎧")} ᴠᴇɴᴏᴍ ᴍᴜsɪᴄ ᴘʟᴀʏᴇʀ', level=4)
-    body += f"<p>{pemoji('🎼')} ᴘʟᴀʏɪɴɢ : <b>{rich_esc(title)}</b></p>"
-    body += f"<p>{pemoji('🔊')} sᴛʀᴇᴀᴍ : {rich_esc(stream_type)}</p>"
-    body += f"<p>{pemoji('👤')} ᴘʟᴀʏᴇᴅ ʙʏ : <b>{rich_esc(_name(user))}</b></p>"
+    body += rich_note(f"{pemoji('🎼')} ᴘʟᴀʏɪɴɢ : <b>{rich_esc(title)}</b>")
+    body += rich_note(f"{pemoji('🔊')} sᴛʀᴇᴀᴍ : {rich_esc(stream_type)}")
+    body += rich_note(f"{pemoji('👤')} ᴘʟᴀʏᴇᴅ ʙʏ : <b>{rich_esc(_name(user))}</b>")
     if run_info is None:
-        body += f"<p>{pemoji('⏳')} ᴅᴜʀᴀᴛɪᴏɴ : ᴜɴᴋɴᴏᴡɴ</p>"
-        body += f"<p>{pemoji('🗂')} ᴛᴀᴘ ᴏᴜᴛᴘᴜᴛ ᴛᴏ ᴠɪᴇᴡ ᴛʜᴇ ᴡʜᴏʟᴇ ǫᴜᴇᴜᴇ</p>"
+        body += rich_note(f"{pemoji('⏳')} ᴅᴜʀᴀᴛɪᴏɴ : ᴜɴᴋɴᴏᴡɴ")
+        body += rich_note(f"{pemoji('🗂')} ᴛᴀᴘ ᴏᴜᴛᴘᴜᴛ ᴛᴏ ᴠɪᴇᴡ ᴛʜᴇ ᴡʜᴏʟᴇ ǫᴜᴇᴜᴇ")
         body += queue_markup(_, "Unknown", cplay, videoid)
     else:
         played, dur = run_info
-        body += f"<p>{pemoji('⏱')} ᴛɪᴍᴇʀ : <b>{rich_esc(played)}</b> / {rich_esc(dur)}</p>"
+        body += rich_note(f"{pemoji('⏱')} ᴛɪᴍᴇʀ : <b>{rich_esc(played)}</b> / {rich_esc(dur)}")
         body += queue_markup(_, "Inline", cplay, videoid, played, dur)
     return body
 
@@ -129,11 +130,11 @@ def queue_list_html(_, got, buttons_html, what="g", shown: int = 19):
     now_url = _track_link(now)
     now_title = _short(now.get("title"), 30)
     now_head = f'<a href="{now_url}">{rich_esc(now_title)}</a>' if now_url else rich_esc(now_title)
-    body += (
-        f'<aside>{pemoji("🔴")} <b>ɴᴏᴡ ᴘʟᴀʏɪɴɢ</b><br>{now_head}<br>'
-        f'{pemoji("⏱")} {rich_esc(str(now.get("dur") or "--:--").replace(" ", ""))}<br>'
-        f'{pemoji("👤")} {rich_esc(_short(_name(now.get("by")), 14))}</aside>'
-    )
+    body += rich_note(f'{pemoji("🔴")} <b>ɴᴏᴡ ᴘʟᴀʏɪɴɢ</b><br>{now_head}')
+    duration = str(now.get("dur") or "--:--").replace(" ", "")
+    body += rich_note(f'{pemoji("⏱")} {rich_esc(duration)}')
+    body += rich_note(f'{pemoji("👤")} {rich_esc(_short(_name(now.get("by")), 14))}')
+
 
     if upnext > 0:
         body += f'<p>{pemoji("➡")} <b>ᴜᴘ ɴᴇxᴛ</b> • {upnext} ꜰᴏᴜɴᴅ</p>'

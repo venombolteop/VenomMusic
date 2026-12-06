@@ -163,6 +163,18 @@ def rich_note(text: str) -> str:
     return f"<aside><i>{text}</i></aside>"
 
 
+def rich_note_lines(text: str) -> str:
+    """Give each nonempty line of a command guide or notice its own quote."""
+    notes = []
+    for line in text.splitlines():
+        if line.strip():
+            content = rich_md(line.strip())
+            if "<tg-emoji" not in content and not _EMOJI_RE.search(content):
+                content = f"{pemoji('💫')} {content}"
+            notes.append(rich_note(content))
+    return "".join(notes)
+
+
 def rich_kv(label: str, value) -> str:
     """One 'key: value' line with a highlighted value."""
     return f"{str(label)} <mark>{str(value)}</mark>"

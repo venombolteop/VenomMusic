@@ -1,78 +1,44 @@
-
-# All rights reserved.
-#
-# Logger play-log — classic tree card, sent as photo (thumbnail) + caption.
+import logging
+from html import escape
 
 from pyrogram.enums import ParseMode
 
 from config import LOG, LOGGER_ID
 from VenomX import app
 from VenomX.utils.database import is_on_off
-from VenomX.utils.rich_msg import rich_esc
+from VenomX.utils.rich_msg import pemoji, rich_heading, rich_img, rich_note, send_rich
 
 
-def _or_dash(value):
-    value = str(value or "").strip()
-    return value if value else "—"
+def _identity(entity):
+    if entity is None:
+        return "—"
+    name = escape(getattr(entity, "title", None) or getattr(entity, "first_name", None) or "—")
+    username = getattr(entity, "username", None)
+    if username:
+        handle = escape(username)
+        name = f'<a href="https://t.me/{handle}">{name}</a> · @{handle}'
+    return f"{name}<br><code>{entity.id}</code>"
 
 
 async def play_logs(message, streamtype, thumbnail=None):
-    if not await is_on_off(LOG):
+    if message.chat.id == LOGGER_ID or not await is_on_off(LOG):
         return
-    if message.chat.id == LOGGER_ID:
-        return
-
-    user = message.from_user
-    try:
-        query = message.text.split(None, 1)[1]
-    except Exception:
-        query = message.text or "N/A"
-    query = _or_dash(query)[:120]
-
-    if message.chat.username:
-        username = f"@{message.chat.username}"
-        chat_link = f"https://t.me/{message.chat.username}"
-        chat_name = (
-            f'<a href="{chat_link}">'
-            f"{rich_esc(message.chat.title or 'Unknown')}</a>"
-        )
-    else:
-        username = "—"
-        chat_name = rich_esc(message.chat.title or "Private Group")
-
-    bot_name = rich_esc(getattr(app, "name", None) or "VenomMusic")
-
-    text = (
-        "╔══════════╗\n"
-        f"  🎵 {bot_name} ᴘʟᴀʏ ʟᴏɢ\n"
-        "╚══════════╝\n\n"
-        "🏰 ᴄʜᴀᴛ ɪɴꜰᴏ\n"
-        f"├ 🏷 ᴄʜᴀᴛ : {chat_name}\n"
-        f"├ 🆔 ᴄʜᴀᴛ ɪᴅ : <code>{_or_dash(message.chat.id)}</code>\n"
-        f"└ 🔗 ᴜsᴇʀɴᴀᴍᴇ : {rich_esc(username)}\n\n"
-        "👤 ʀᴇǫᴜᴇꜱᴛᴇᴅ ʙʏ\n"
-        f"├ 🧑 ɴᴀᴍᴇ : {user.mention}\n"
-        f"├ 🆔 ᴜꜱᴇʀ ɪᴅ : <code>{_or_dash(user.id)}</code>\n"
-        f"└ 🔗 ᴜsᴇʀɴᴀᴍᴇ : {rich_esc('@' + user.username) if user.username else '—'}\n\n"
-        "🎶 ᴛʀᴀᴄᴋ ᴅᴇᴛᴀɪʟs\n"
-        f"├ 🔎 ᴏᴜᴇʀʏ : {rich_esc(query)}\n"
-        f"└ 📡 ꜱᴛʀᴇᴀᴍ : {rich_esc(str(streamtype))}\n\n"
-        "⚡ ᴍᴏᴅᴇ : ᴅɪʀᴇᴄᴛ ꜱᴛʀᴇᴀᴍ\n"
-        "💎 ᴘʀᴇᴍɪᴜᴍ ᴜɪ : ᴀᴄᴛɪᴠᴇ"
-    )
-
-    if thumbnail and str(thumbnail).startswith(("http://", "https://")):
+    sender = message.from_user or getattr(message, "sender_chat", None)
+    parts = (message.text or "").split(None, 1)
+    query = (parts[-1] if parts else "—")[:120]
+    body = rich_img(thumbnail)
+    body += rich_heading(f"{pemoji('🎵')} {escape(app.name or 'VenomMusic')} · Play log")
+    body += rich_note(f"{pemoji('🔎')} <b>Query</b><br>{escape(query)}")
+    body += rich_note(f"{pemoji('📡')} <b>Stream</b><br>{escape(str(streamtype))}")
+    body += rich_note(f"{pemoji('👥')} <b>Chat</b><br>{_identity(message.chat)}")
+    body += rich_note(f"{pemoji('👤')} <b>Requested by</b><br>{_identity(sender)}")
+    if not await send_rich(LOGGER_ID, body):
         try:
-            await app.send_photo(
+            await app.send_message(
                 LOGGER_ID,
-                photo=str(thumbnail),
-                caption=text,
-                parse_mode=ParseMode.HTML,
+                f"Play log\nQuery: {query}\nStream: {streamtype}\nChat: {message.chat.id}\n"
+                f"Requested by: {getattr(sender, 'id', '—')}",
+                parse_mode=ParseMode.DISABLED,
             )
-            return
         except Exception:
-            pass
-    try:
-        await app.send_message(LOGGER_ID, text, parse_mode=ParseMode.HTML)
-    except Exception:
-        pass
+            logging.getLogger(__name__).warning("Could not send playback log", exc_info=True)

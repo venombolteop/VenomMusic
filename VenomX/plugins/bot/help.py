@@ -26,7 +26,7 @@ from VenomX.utils.rich_msg import (
     rich_esc,
     rich_heading,
     rich_img,
-    rich_md,
+    rich_note_lines,
     rich_note,
     send_rich,
 )
@@ -221,7 +221,7 @@ async def helper_private(
         await edit_rich(
             chat_id,
             update.message.id,
-            rich_img(START_IMG_URL) + rich_note(rich_esc(_["help_1"])) + body,
+            rich_img(START_IMG_URL) + rich_note_lines(_["help_1"]) + body,
         )
     else:
         chat_id = update.chat.id
@@ -233,7 +233,7 @@ async def helper_private(
         language = await get_lang(chat_id)
         _ = get_string(language)
         body_top = rich_img(START_IMG_URL) if START_IMG_URL else ""
-        body_top += rich_note(rich_esc(_['help_1']))
+        body_top += rich_note_lines(_['help_1'])
         await send_rich(chat_id, body_top + body)
 
 
@@ -275,21 +275,21 @@ async def help_button(client, query):
         close = bool(int(mod_match.group(3)))
         text = (
             f"<b><u>ʜᴇʟᴘ ɢᴜɪᴅᴇ ꜰᴏʀ {rich_esc(HELPABLE[module].__MODULE__)}:</u></b>\n"
-            + rich_md(HELPABLE[module].__HELP__)
+            + HELPABLE[module].__HELP__
         )
         key = rich_button_row(
             rich_button(f"{pemoji('🚀')} ʙᴀᴄᴋ", callback_data=f"help_prev({prev_page_num},{int(close)})", style="primary"),
             rich_button(f"{pemoji('❌')} ᴄʟᴏsᴇ", callback_data="close", style="danger"),
         )
         body = rich_heading(f'{pemoji("📖")} ᴍᴏᴅᴜʟᴇ ɢᴜɪᴅᴇ', level=4)
-        body += rich_note(text)
+        body += rich_note_lines(text)
         body += key
         await edit_rich(chat_id, mid, body)
     elif prev_match or next_match:
         page = prev_match or next_match
         curr_page = int(page.group(1))
         close = bool(int(page.group(2)))
-        body = rich_note(rich_esc(top_text)) + await paginate_modules(
+        body = rich_note_lines(top_text) + await paginate_modules(
             curr_page, chat_id, close=close
         )
         await edit_rich(chat_id, mid, body)
@@ -304,7 +304,7 @@ async def help_button(client, query):
             rich_button(f"{pemoji('❌')} ᴄʟᴏsᴇ", callback_data="close", style="danger"),
         )
         body = rich_heading(f'{pemoji("🎧")} {rich_esc(helper_key)}', level=4)
-        body += rich_note(rich_md(formatted_text))
+        body += rich_note_lines(formatted_text)
         body += key
         try:
             await edit_rich(chat_id, mid, body)

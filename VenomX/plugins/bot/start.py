@@ -36,6 +36,7 @@ from VenomX.utils.functions import MARKDOWN, WELCOMEHELP
 from VenomX.utils.inline.start import linked_bot, private_start_card, start_pannel
 from VenomX.utils.rich_msg import (
     rich_note,
+    rich_note_lines,
     edit_any,
     edit_rich,
     pemoji,
@@ -86,7 +87,7 @@ async def start_comm(client, message: Message, _):
         name = message.text.split(None, 1)[1]
         if name[0:4] == "help":
             body = rich_img(START_IMG_URL) if config.START_IMG_URL else ""
-            body += rich_note(rich_esc(_["help_1"]))
+            body += rich_note_lines(_["help_1"])
             body += await paginate_modules(0, chat_id, close=True)
             return await send_rich(chat_id, body)
         if name[0:4] == "song":
