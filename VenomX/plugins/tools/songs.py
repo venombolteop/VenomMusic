@@ -30,8 +30,8 @@ from VenomX.utils.rich_msg import (
     pemoji,
     rich_button,
     rich_button_row,
-    rich_esc,
     rich_heading,
+    rich_note_lines,
     rich_img,
     send_audio,
     send_rich,
@@ -39,12 +39,22 @@ from VenomX.utils.rich_msg import (
 )
 
 
+_recent_songs = {}
+
+
 def song_panel_html(_, thumbnail, title, vidid):
     body = rich_img(thumbnail)
     body += rich_heading(f'{pemoji("🎧")} ᴠᴇɴᴏᴍ sᴏɴɢ ᴅᴏᴡɴʟᴏᴀᴅ', level=4)
-    body += f"<p>{rich_esc(_['song_4'].format(title))}</p>"
+    body += rich_note_lines(_['song_4'].format(title))
     body += song_markup(_, vidid)
     return body
+
+
+async def send_song_panel(chat_id, _, thumbnail, title, vidid):
+    _recent_songs[vidid] = (title, thumbnail)
+    if len(_recent_songs) > 256:
+        del _recent_songs[next(iter(_recent_songs))]
+    return await send_rich(chat_id, song_panel_html(_, thumbnail, title, vidid))
 
 
 def formats_panel_html(rows, back_html):
@@ -58,7 +68,7 @@ def formats_panel_html(rows, back_html):
 @language
 async def song_commad_group(client, message: Message, _):
     body = (
-        f"<p>{rich_esc(_['song_1'])}</p>"
+        rich_note_lines(_['song_1'])
         + rich_button_row(
             f'<tg-button type="url" style="primary" '
             f'url="https://t.me/{app.username}?start=song">'
@@ -79,7 +89,7 @@ async def song_commad_private(client, message: Message, _):
 
         if not await Platform.youtube.exists(url):
             return await send_rich(
-                message.chat.id, f"<p>{rich_esc(_['song_5'])}</p>"
+                message.chat.id, rich_note_lines(_['song_5'])
             )
 
         (
@@ -92,24 +102,22 @@ async def song_commad_private(client, message: Message, _):
 
         if str(duration_min) == "None":
             return await send_rich(
-                message.chat.id, f"<p>{rich_esc(_['song_3'])}</p>"
+                message.chat.id, rich_note_lines(_['song_3'])
             )
 
         if int(duration_sec) > SONG_DOWNLOAD_DURATION_LIMIT:
             return await send_rich(
                 message.chat.id,
-                f"<p>{rich_esc(_['play_4'].format(SONG_DOWNLOAD_DURATION, duration_min))}</p>",
+                rich_note_lines(_['play_4'].format(SONG_DOWNLOAD_DURATION, duration_min)),
             )
 
-        return await send_rich(
-            message.chat.id, song_panel_html(_, thumbnail, title, vidid)
-        )
+        return await send_song_panel(message.chat.id, _, thumbnail, title, vidid)
 
     else:
 
         if len(message.command) < 2:
             return await send_rich(
-                message.chat.id, f"<p>{rich_esc(_['song_2'])}</p>"
+                message.chat.id, rich_note_lines(_['song_2'])
             )
 
     query = message.command[1]
@@ -124,23 +132,21 @@ async def song_commad_private(client, message: Message, _):
         ) = await Platform.youtube.details(query)
     except Exception:
         return await send_rich(
-            message.chat.id, f"<p>{rich_esc(_['play_3'])}</p>"
+            message.chat.id, rich_note_lines(_['play_3'])
         )
 
     if str(duration_min) == "None":
         return await send_rich(
-            message.chat.id, f"<p>{rich_esc(_['song_3'])}</p>"
+            message.chat.id, rich_note_lines(_['song_3'])
         )
 
     if int(duration_sec) > SONG_DOWNLOAD_DURATION_LIMIT:
         return await send_rich(
             message.chat.id,
-            f"<p>{rich_esc(_['play_6'].format(SONG_DOWNLOAD_DURATION, duration_min))}</p>",
+            rich_note_lines(_['play_6'].format(SONG_DOWNLOAD_DURATION, duration_min)),
         )
 
-    return await send_rich(
-        message.chat.id, song_panel_html(_, thumbnail, title, vidid)
-    )
+    return await send_song_panel(message.chat.id, _, thumbnail, title, vidid)
 
 
 @app.on_callback_query(filters.regex(pattern=r"song_back") & ~BANNED_USERS)
@@ -155,15 +161,15 @@ async def songs_back_helper(client, CallbackQuery, _):
         pass
     chat_id = CallbackQuery.message.chat.id
     mid = CallbackQuery.message.id
-    try:
-        thumbnail = CallbackQuery.message.photo.file_id
-    except Exception:
-        thumbnail = config_placeholder_thumb()
-    await edit_rich(chat_id, mid, song_panel_html(_, thumbnail, "", vidid))
-
-
-def config_placeholder_thumb():
-    return "https://i.ibb.co/7zYzRJw/a8800c683dee8d9919d24dbdde5eed6a-1.jpg"
+    cached = _recent_songs.get(vidid)
+    if cached:
+        title, thumbnail = cached
+    else:
+        try:
+            title, _duration, _seconds, thumbnail, _vid = await Platform.youtube.details(vidid, True)
+        except Exception:
+            title, thumbnail = vidid, None
+    await edit_rich(chat_id, mid, song_panel_html(_, thumbnail, title, vidid))
 
 
 def _api_audio_url():
@@ -269,7 +275,7 @@ async def song_helper_cb(client, CallbackQuery, _):
         return await edit_rich(
             CallbackQuery.message.chat.id,
             CallbackQuery.message.id,
-            f"<p>{rich_esc(_['song_7'])}</p>",
+            rich_note_lines(_['song_7']),
         )
 
     rows = []
@@ -361,7 +367,7 @@ async def song_download_cb(client, CallbackQuery, _):
     chat_id = CallbackQuery.message.chat.id
     mid = CallbackQuery.message.id
 
-    await edit_rich(chat_id, mid, f"<p>{rich_esc(_['song_8'])}</p>")
+    await edit_rich(chat_id, mid, rich_note_lines(_['song_8']))
 
     yturl = f"https://www.youtube.com/watch?v={vidid}"
 
@@ -439,7 +445,7 @@ async def song_download_cb(client, CallbackQuery, _):
     title = re.sub(r"\W+", " ", title)
 
     try:
-        await edit_rich(chat_id, mid, f"<p>{rich_esc(_['song_11'])}</p>")
+        await edit_rich(chat_id, mid, rich_note_lines(_['song_11']))
         await app.send_chat_action(
             chat_id=chat_id, action=enums.ChatAction.UPLOAD_VIDEO
         )
@@ -470,7 +476,7 @@ async def song_download_cb(client, CallbackQuery, _):
                     title=title,
                 )
     except Exception as e:
-        return await edit_rich(chat_id, mid, f"<p>{rich_esc(_['song_9'].format(e))}</p>")
+        return await edit_rich(chat_id, mid, rich_note_lines(_['song_9'].format(e)))
 
     if stype == "video":
         try:
@@ -483,7 +489,7 @@ async def song_download_cb(client, CallbackQuery, _):
             )
             await delete_msg(chat_id, mid)
         except Exception:
-            await edit_rich(chat_id, mid, f"<p>{rich_esc(_['song_10'])}</p>")
+            await edit_rich(chat_id, mid, rich_note_lines(_['song_10']))
         os.remove(file_path)
     elif stype == "audio":
         try:
@@ -496,5 +502,5 @@ async def song_download_cb(client, CallbackQuery, _):
             )
             await delete_msg(chat_id, mid)
         except Exception:
-            await edit_rich(chat_id, mid, f"<p>{rich_esc(_['song_10'])}</p>")
+            await edit_rich(chat_id, mid, rich_note_lines(_['song_10']))
         os.remove(file_path)

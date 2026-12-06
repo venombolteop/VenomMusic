@@ -250,7 +250,7 @@ async def _clear_(chat_id, reason="Playback stopped."):
     if popped:
         mid = popped[0].get("rich_mid")
         if mid:
-            await replace_panel(chat_id, mid, reason)
+            await replace_panel(chat_id, mid, reason, entry=popped[0])
         await auto_clean(popped)
 
 
@@ -947,7 +947,7 @@ class Call:
                 old_mystic = popped.get("mystic")
             if not check:
                 if popped and popped.get("rich_mid"):
-                    await replace_panel(chat_id, popped["rich_mid"], "Playback ended.")
+                    await replace_panel(chat_id, popped["rich_mid"], "Playback ended.", entry=popped)
                 else:
                     await _drop_old_card(old_mystic)
                 await _clear_(chat_id)

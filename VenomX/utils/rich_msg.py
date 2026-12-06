@@ -1059,15 +1059,16 @@ async def reply_note(message, text: str, **kw) -> int | None:
     """Reply to a command with a rich notice card; plain reply is the fallback."""
     try:
         mid = await send_rich(message.chat.id, _style_status(text))
-        if not mid and kw.get("reply_markup") is not None:
-            await message.reply_text(text, **kw)
+    except Exception:
+        mid = None
+    if mid:
         return mid
-    except Exception:  # noqa: BLE001
-        try:
-            await message.reply_text(text, **kw)
-        except Exception:  # noqa: BLE001
-            pass
+    try:
+        reply = await message.reply_text(text, **kw)
+        return reply.id
+    except Exception:
         return None
+
 
 
 async def reply_rich(message, text: str, reply_markup=None) -> int | None:

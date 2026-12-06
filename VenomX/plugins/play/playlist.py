@@ -4,8 +4,7 @@
 # Personal playlist module — rich-message panels (Bot API 10.3) + Venom branding.
 #
 
-import os
-from random import randint
+from html import escape
 
 from pyrogram import filters
 from pyrogram.types import Message
@@ -30,6 +29,8 @@ from VenomX.utils.rich_msg import (
     rich_button_row,
     rich_esc,
     rich_heading,
+    rich_note_lines,
+    rich_url_button,
     send_rich,
 )
 from VenomX.utils.stream.stream import stream
@@ -44,25 +45,42 @@ async def check_playlist(client, message: Message, _):
         get = await status_card(message.chat.id, _["playlist_2"])
     else:
         return await reply_note(message, _["playlist_3"])
-    msg = _["playlist_4"]
-    count = 0
-    for ptlist in _playlist:
-        _note = await get_playlist(message.from_user.id, ptlist)
-        title = _note["title"]
-        title = title.title()
-        duration = _note["duration"]
-        count += 1
-        msg += f"\n\n{count}- {title[:70]}\n"
-        msg += _["playlist_5"].format(duration)
-    link = await Ayushbin(msg)
-    lines = msg.count("\n")
-    if lines >= 17:
-        car = os.linesep.join(msg.split(os.linesep)[:17])
-    else:
-        car = msg
-    carbon = await Platform.carbon.generate(car, randint(100, 10000000000))
+    tracks = []
+    for name in _playlist:
+        track = await get_playlist(message.from_user.id, name)
+        if track:
+            tracks.append((str(track["title"])[:70], str(track["duration"])))
+    if not tracks:
+        await get.delete()
+        return await reply_note(message, _["playlist_3"])
+
+    heading = rich_heading(f"{pemoji('🎵')} {rich_esc(_['playlist_4'].strip())}", level=4)
+    link = None
+    if len(tracks) > 8:
+        listing = "\n\n".join(
+            f"{i}. {title}\n{_['playlist_5'].format(duration)}"
+            for i, (title, duration) in enumerate(tracks, 1)
+        )
+        try:
+            link = await Ayushbin(listing)
+        except Exception:
+            pass
+    for offset in range(0, len(tracks), 8):
+        rows = []
+        for i, (title, duration) in enumerate(tracks[offset:offset + 8], offset + 1):
+            rows.append(f"<tr><td>{i}</td><td>{escape(title)}</td><td>{escape(duration)}</td></tr>")
+        body = heading + "<table bordered striped compact>" + "".join(rows) + "</table>"
+        if link:
+            label = _["playlist_15"].partition("](")[0].lstrip("[")
+            body += rich_button_row(rich_url_button(rich_esc(label), link))
+        if not await send_rich(message.chat.id, body):
+            await message.reply_text("\n".join(
+                f"{i}. {title} · {duration}"
+                for i, (title, duration) in enumerate(tracks[offset:offset + 8], offset + 1)
+            ) + (f"\n{link}" if link else ""))
+        if link:
+            break
     await get.delete()
-    await message.reply_photo(carbon, caption=_["playlist_15"].format(link), has_spoiler=True)
 
 
 async def get_keyboard_html(_, user_id):
@@ -107,7 +125,7 @@ async def get_keyboard_html(_, user_id):
 async def del_group_message(client, message: Message, _):
     await send_rich(
         message.chat.id,
-        f"<p>{rich_esc(_['playlist_6'])}</p>"
+        rich_note_lines(_['playlist_6'])
         + rich_button_row(
             f'<tg-button type="url" style="primary" '
             f'url="https://t.me/{app.username}?start=delplaylists">'
@@ -123,7 +141,7 @@ async def del_plist_msg(client, message: Message, _):
     if _playlist:
         body = rich_heading(f'{pemoji("🗑")} ᴅᴇʟᴇᴛᴇ ᴘʟᴀʏʟɪsᴛ', level=4)
         keyboard, count = await get_keyboard_html(_, message.from_user.id)
-        body += f"<p>{rich_esc(_['playlist_7'].format(count))}</p>"
+        body += rich_note_lines(_['playlist_7'].format(count))
         body += keyboard
         await send_rich(message.chat.id, body)
     else:
@@ -250,7 +268,7 @@ async def del_plist(client, CallbackQuery, _):
     return await edit_rich(
         CallbackQuery.message.chat.id,
         CallbackQuery.message.id,
-        f"<p>{rich_esc(_['playlist_23'])}</p>",
+        rich_note_lines(_['playlist_23']),
     )
 
 
@@ -320,7 +338,7 @@ async def del_plist_cb(client, CallbackQuery, _):
     return await edit_rich(
         CallbackQuery.message.chat.id,
         CallbackQuery.message.id,
-        f"<p>{rich_esc(_['playlist_7'].format(count))}</p>{keyboard}",
+        rich_note_lines(_['playlist_7'].format(count)) + keyboard,
     )
 
 
@@ -337,7 +355,7 @@ async def del_whole_playlist(client, CallbackQuery, _):
     return await edit_rich(
         CallbackQuery.message.chat.id,
         CallbackQuery.message.id,
-        f"<p>{rich_esc(_['playlist_13'])}</p>",
+        rich_note_lines(_['playlist_13']),
     )
 
 
@@ -351,7 +369,7 @@ async def get_playlist_playmode_(client, CallbackQuery, _):
     await edit_rich(
         CallbackQuery.message.chat.id,
         CallbackQuery.message.id,
-        f"<p>{rich_esc(_['playlist_4'])}</p>{get_playlist_markup(_)}",
+        rich_note_lines(_['playlist_4']) + get_playlist_markup(_),
     )
 
 
@@ -365,7 +383,7 @@ async def home_play_(client, CallbackQuery, _):
     await edit_rich(
         CallbackQuery.message.chat.id,
         CallbackQuery.message.id,
-        f"<p>{rich_esc(_['playlist_4'])}</p>{botplaylist_markup(_)}",
+        rich_note_lines(_['playlist_4']) + botplaylist_markup(_),
     )
 
 
@@ -379,7 +397,7 @@ async def delete_warning_message(client, CallbackQuery, _):
     return await edit_rich(
         CallbackQuery.message.chat.id,
         CallbackQuery.message.id,
-        f"<p>{rich_esc(_['playlist_14'])}</p>{warning_markup(_)}",
+        rich_note_lines(_['playlist_14']) + warning_markup(_),
     )
 
 
@@ -402,5 +420,5 @@ async def del_back_playlist(client, CallbackQuery, _):
     return await edit_rich(
         CallbackQuery.message.chat.id,
         CallbackQuery.message.id,
-        f"<p>{rich_esc(_['playlist_7'].format(count))}</p>{keyboard}",
+        rich_note_lines(_['playlist_7'].format(count)) + keyboard,
     )

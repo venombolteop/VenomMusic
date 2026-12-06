@@ -18,15 +18,23 @@ from VenomX.utils.rich_cards import seek_card
 from VenomX.utils.rich_msg import edit_rich, reply_note, status_card
 
 
-@app.on_message(
-    command(["SEEK_COMMAND", "SEEK_BACK_COMMAND"]) & filters.group & ~BANNED_USERS
-)
+@app.on_message(command("SEEK_COMMAND") & filters.group & ~BANNED_USERS)
 @AdminRightsCheck
 async def seek_comm(cli, message: Message, _, chat_id):
+    return await _seek(message, _, chat_id, backward=False)
+
+
+@app.on_message(command("SEEK_BACK_COMMAND") & filters.group & ~BANNED_USERS)
+@AdminRightsCheck
+async def seek_back_comm(cli, message: Message, _, chat_id):
+    return await _seek(message, _, chat_id, backward=True)
+
+
+async def _seek(message, _, chat_id, backward):
     if len(message.command) == 1:
         return await reply_note(message, _["admin_28"])
     query = message.command[1].strip()
-    if not query.isnumeric():
+    if not query.isdecimal():
         return await reply_note(message, _["admin_29"])
     playing = db.get(chat_id)
     if not playing:
@@ -40,7 +48,7 @@ async def seek_comm(cli, message: Message, _, chat_id):
     duration_played = int(playing[0]["played"])
     duration_to_skip = int(query)
     duration = playing[0]["dur"]
-    if message.command[0][-2] == "c":
+    if backward:
         if (duration_played - duration_to_skip) <= 10:
             return await reply_note(message, 
                 _["admin_31"].format(seconds_to_min(duration_played), duration)
@@ -89,5 +97,5 @@ async def seek_comm(cli, message: Message, _, chat_id):
         position=seconds_to_min(to_seek),
         entry=playing[0],
     )
-    if not (mystic.id and await edit_rich(chat_id, mystic.id, card)):
+    if not (mystic.id and await edit_rich(message.chat.id, mystic.id, card)):
         await mystic.edit_text(_["admin_33"].format(seconds_to_min(to_seek)))

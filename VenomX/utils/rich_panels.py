@@ -402,11 +402,21 @@ async def refresh_panel(chat_id: int, message_id: int, paused: bool = False) -> 
     )
 
 
-async def replace_panel(chat_id: int, message_id: int, text: str) -> bool:
-    """Kill the ticker and leave a short status line on the old panel."""
+async def replace_panel(chat_id: int, message_id: int, text: str, *, entry=None) -> bool:
+    """Stop live updates and replace the player with its final status."""
     mark_panel_closed(chat_id, message_id)
     async with _edit_locks.setdefault((chat_id, message_id), asyncio.Lock()):
-        return await edit_rich(chat_id, message_id, f"<p>{rich_esc(text)}</p>")
+        if text == "Playback ended.":
+            body = rich_heading(f"{pemoji('🎧')} Playback ended", level=3)
+            if entry and entry.get("title"):
+                body += rich_note(f"{pemoji('🎵')} <b>{rich_esc(entry['title'])}</b>")
+                if entry.get("dur"):
+                    body += rich_note(f"{pemoji('⏱')} {rich_esc(entry['dur'])}")
+            body += rich_note(f"{pemoji('✨')} Queue complete. Send /play to start another track.")
+            body += rich_button_row(rich_button(f"{pemoji('❌')} Close", "close", style="danger"))
+        else:
+            body = f"<p>{rich_esc(text)}</p>"
+        return await edit_rich(chat_id, message_id, body)
 
 
 async def snapshot_card(chat_id: int) -> int | None:

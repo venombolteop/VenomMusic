@@ -111,7 +111,7 @@ def _track_link(item):
     return None
 
 
-def queue_list_html(_, got, buttons_html, what="g", shown: int = 19):
+def queue_list_html(_, got, buttons_html, what="g", shown: int = 19, start: int = 1):
     """Yukki-style queue card: aside now-playing plus a bordered track table.
 
     Table matches the Yukki layout: # / Track (link) / duration, each row
@@ -120,10 +120,8 @@ def queue_list_html(_, got, buttons_html, what="g", shown: int = 19):
     """
     total = len(got)
     upnext = max(total - 1, 0)
-    if shown < 1:
-        shown = 19
-    if shown > upnext:
-        shown = upnext
+    start = min(max(1, start), max(1, upnext))
+    end = min(upnext, start + shown - 1)
 
     body = rich_heading(f'{pemoji("🗂")} ᴍᴜsɪᴄ ǫᴜᴇᴜᴇ', level=3)
     now = got[0]
@@ -144,7 +142,7 @@ def queue_list_html(_, got, buttons_html, what="g", shown: int = 19):
             f'<th>{pemoji("⏱")}</th><th>{pemoji("👤")}</th>'
             f'<th>{pemoji("🗑")}</th></tr>'
         )
-        for i in range(1, shown + 1):
+        for i in range(start, end + 1):
             x = got[i]
             row_url = _track_link(x)
             row_title = _short(x.get("title"), 30)
@@ -163,11 +161,11 @@ def queue_list_html(_, got, buttons_html, what="g", shown: int = 19):
                 f'data="qdel {what}|{i}">{pemoji("🗑")}</tg-button></td></tr>'
             )
         body += "</table>"
-        if upnext > shown:
+        if upnext > end:
             body += rich_button_row(
                 rich_button(
-                    f'{pemoji("➕")} ꜱʜᴏᴡ ᴍᴏʀᴇ · {upnext - shown}',
-                    f"qmore {what}",
+                    f'{pemoji("➕")} ꜱʜᴏᴡ ᴍᴏʀᴇ · {upnext - end}',
+                    f"qmore {what}|{end + 1}",
                     style="primary",
                 ),
                 align="center",
@@ -177,6 +175,14 @@ def queue_list_html(_, got, buttons_html, what="g", shown: int = 19):
 
     body += buttons_html
     return body
+
+
+def queue_page(_, got, buttons, what, start=1):
+    for size in (19, 14, 9, 4, 1):
+        body = queue_list_html(_, got, buttons, what, shown=size, start=start)
+        if len(body) <= 6800:
+            break
+    return body, size
 
 
 async def resolve_image(got, videoid, stream_type):
@@ -297,12 +303,7 @@ async def queued_tracks(client, CallbackQuery: CallbackQuery, _):
     mark_panel_closed(chat_id, mid)
     # Rich messages cap near 4k chars: shrink the visible page before ever
     # falling back to a pastebin, so the table stays visible for long queues.
-    shown = 19
-    while shown >= 8:
-        body = queue_list_html(_, got, buttons, what=what, shown=shown)
-        if len(body) <= 6800:
-            break
-        shown -= 5
+    body, _size = queue_page(_, got, buttons, what)
     if len(body) <= 6800:
         await edit_rich(chat_id, mid, body)
         return
@@ -339,7 +340,7 @@ async def qdel_card(client, CallbackQuery, _):
     if number > 0 and number < len(got):
         got.pop(number)
     buttons = queue_back_markup(_, what)
-    body = queue_list_html(_, got, buttons, what=what)
+    body, _size = queue_page(_, got, buttons, what)
     chat_id = CallbackQuery.message.chat.id
     mid = CallbackQuery.message.id
     from VenomX.utils.rich_panels import mark_panel_closed
@@ -351,7 +352,7 @@ async def qdel_card(client, CallbackQuery, _):
 @app.on_callback_query(filters.regex(r"^qmore ") & ~BANNED_USERS)
 @languageCB
 async def qmore_card(client, CallbackQuery, _):
-    what = CallbackQuery.data.split(None, 1)[1].strip()
+    what, separator, cursor = CallbackQuery.data.split(None, 1)[1].strip().partition("|")
     try:
         room, channel = await get_channeplayCB(_, what, CallbackQuery)
     except Exception:
@@ -366,12 +367,13 @@ async def qmore_card(client, CallbackQuery, _):
     from VenomX.utils.rich_panels import mark_panel_closed
 
     mark_panel_closed(chat_id, mid)
-    shown = 19
-    while shown >= 8:
-        body = queue_list_html(_, got, buttons, what=what, shown=shown)
-        if len(body) <= 6800:
-            break
-        shown -= 5
+    if separator and cursor.isascii() and cursor.isdecimal():
+        start = int(cursor)
+    else:
+        # Buttons sent before pagination had no cursor.
+        _first_body, first_size = queue_page(_, got, buttons, what)
+        start = first_size + 1
+    body, _size = queue_page(_, got, buttons, what, start)
     ok = await edit_rich(chat_id, mid, body)
     if not ok:
         LOGGER(_LOG).warning(
