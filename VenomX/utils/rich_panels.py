@@ -268,17 +268,23 @@ def _register(chat_id: int, mid: int, videoid, total_sec: float):
 
 
 async def _maxres(videoid, thumb) -> str | None:
-    """Prefer YouTube maxresdefault; fall back to whatever we already have."""
-    candidate = f"https://img.youtube.com/vi/{videoid}/maxresdefault.jpg"
-    if not videoid:
-        return thumb
-    if thumb and "img.youtube" not in str(thumb):
-        return thumb
+    """Prefer a verified YouTube thumbnail; skip dead search/custom URLs."""
     from VenomX.utils.rich_msg import url_ok
 
+    thumb_s = str(thumb or "")
+    if thumb_s and "youtube" not in thumb_s and "ytimg" not in thumb_s:
+        return thumb
+    if not videoid:
+        return thumb
+    candidate = f"https://img.youtube.com/vi/{videoid}/maxresdefault.jpg"
+    fallback = f"https://img.youtube.com/vi/{videoid}/hqdefault.jpg"
     if await url_ok(candidate):
         return candidate
-    return thumb or candidate.replace("maxresdefault", "hqdefault")
+    if thumb and await url_ok(str(thumb)):
+        return str(thumb)
+    if await url_ok(fallback):
+        return fallback
+    return thumb
 
 
 async def spawn_now_playing(

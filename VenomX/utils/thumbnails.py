@@ -10,7 +10,7 @@ from VenomX.utils.rich_msg import url_ok
 
 
 async def _pick(videoid):
-    """maxresdefault when it exists, else the search thumbnail, else hqdefault."""
+    """maxresdefault when it exists, else a verified fallback thumbnail."""
     direct = f"https://img.youtube.com/vi/{videoid}/maxresdefault.jpg"
     if await url_ok(direct):
         return direct
@@ -20,9 +20,11 @@ async def _pick(videoid):
         results = VideosSearch(query, limit=1)
         for result in (await results.next())["result"]:
             thumbnail = result["thumbnails"][0]["url"].split("?")[0]
-        return thumbnail
+            if thumbnail and await url_ok(thumbnail):
+                return thumbnail
     except Exception:
-        return fallback
+        pass
+    return fallback
 
 
 async def gen_thumb(videoid, thumb=None):
