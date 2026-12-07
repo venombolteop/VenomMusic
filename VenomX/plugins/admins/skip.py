@@ -23,7 +23,12 @@ from VenomX.utils.decorators import AdminRightsCheck
 from VenomX.utils.stream.autoclear import auto_clean
 from VenomX.utils.thumbnails import gen_thumb
 from VenomX.utils.rich_cards import queue_ended_card, send_card
-from VenomX.utils.rich_msg import no_preview, reply_note, status_card
+from VenomX.utils.rich_msg import (
+    downloading_html,
+    no_preview,
+    reply_note,
+    status_card,
+)
 
 
 async def _start_lyrics_for_skip(chat_id, title, duration):
@@ -162,7 +167,9 @@ async def skip(cli, message: Message, _, chat_id):
     elif "vid_" in queued:
         from VenomX.utils.stream.stream import play_youtube_source
 
-        mystic = await status_card(message.chat.id, _["call_8"], fallback_message=message)
+        mystic = await status_card(
+            message.chat.id, downloading_html(), fallback_message=message,
+        )
         try:
             await play_youtube_source(
                 videoid, status, mystic, partial(Ayush.skip_stream, chat_id, video=status),

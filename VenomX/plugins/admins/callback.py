@@ -58,7 +58,14 @@ from VenomX.utils.rich_cards import (
     stopped_card,
     unmute_card,
 )
-from VenomX.utils.rich_msg import edit_any, edit_rich, forget_anchor, send_note, status_card
+from VenomX.utils.rich_msg import (
+    downloading_html,
+    edit_any,
+    edit_rich,
+    forget_anchor,
+    send_note,
+    status_card,
+)
 from VenomX.utils.rich_panels import show_main, show_menu
 from VenomX.utils.stream.autoclear import auto_clean
 from VenomX.utils.stream.stream import stream
@@ -333,7 +340,7 @@ async def admin_callback(client, CallbackQuery, _):
         elif "vid_" in queued:
             from VenomX.utils.stream.stream import play_youtube_source
 
-            mystic = await status_card(chat_id, _["call_8"])
+            mystic = await status_card(chat_id, downloading_html())
             try:
                 await play_youtube_source(
                     videoid, status, mystic, partial(Ayush.skip_stream, chat_id, video=status),

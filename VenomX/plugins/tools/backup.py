@@ -12,8 +12,14 @@ from pyrogram.errors import FloodWait
 from config import BANNED_USERS, MONGO_DB_URI, OWNER_ID
 from VenomX import app
 from VenomX.core.mongo import DB_NAME
-from VenomX.utils.rich_msg import no_preview, ids_of, send_rich
-from VenomX.utils.rich_msg import reply_note, status_card
+from VenomX.utils.rich_msg import (
+    ids_of,
+    no_preview,
+    reply_note,
+    send_rich,
+    status_card,
+    status_html,
+)
 
 
 class CustomJSONEncoder(json.JSONEncoder):
@@ -47,7 +53,7 @@ async def drop_db(client, db_name):
 
 async def edit_or_reply(mystic, text):
     chat_id, mid = ids_of(mystic)
-    if chat_id and mid and await send_rich(chat_id, f"<p>{text}</p>"):
+    if chat_id and mid and await send_rich(chat_id, status_html(text)):
         return None
     try:
         return await mystic.edit_text(text, link_preview_options=no_preview())
@@ -62,7 +68,7 @@ async def export_database(client, message):
         return
     if not MONGO_DB_URI:
         unavailable = "**Due to some privacy Issue, You can't Import/Export when you are using Ayush Database\n\n Please Fill Your MONGO_DB_URI in vars to use this features**"
-        await send_rich(message.chat.id, f"<p>{unavailable}</p>")
+        await send_rich(message.chat.id, status_html(unavailable))
         return
     mystic = await status_card(message.chat.id, "📦 Exporting Your mongodatabase...")
     _mongo_async_ = AsyncIOMotorClient(MONGO_DB_URI)
@@ -127,13 +133,13 @@ async def import_database(client, message):
         return
     if not MONGO_DB_URI:
         unavailable = "**Due to some privacy Issue, You can't Import/Export when you are using Ayush Database\n\n Please Fill Your MONGO_DB_URI in vars to use this features**"
-        await send_rich(message.chat.id, f"<p>{unavailable}</p>")
+        await send_rich(message.chat.id, status_html(unavailable))
         return
 
     if not message.reply_to_message or not message.reply_to_message.document:
         await send_rich(
             message.chat.id,
-            "<p>You need to reply an exported file to import it.</p>",
+            status_html("You need to reply an exported file to import it."),
         )
         return
 

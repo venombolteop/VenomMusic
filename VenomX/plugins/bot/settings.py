@@ -543,8 +543,8 @@ async def authusers_mar(client, CallbackQuery, _):
                 pass
             j = 0
             body = rich_heading(f'{pemoji("🔗")} ᴀᴜᴛʜᴇᴅ ᴠɪᴘ ᴘᴇᴏᴘʟᴇ', level=4)
-            body += f"<p>{rich_esc(_['auth_6'])}</p>"
-            msg = _["auth_7"]
+            body += rich_note(f"{pemoji('✨')} {rich_esc(_['auth_6'])}")
+            rows = ""
             for note in _authusers:
                 _note = await get_authuser(chat_id, note)
                 user_id = _note["auth_user_id"]
@@ -556,10 +556,19 @@ async def authusers_mar(client, CallbackQuery, _):
                     j += 1
                 except Exception:
                     continue
+                rows += (
+                    f"<tr><td><b>{j}</b></td>"
+                    f"<td><b>{rich_esc(user)}</b><br>"
+                    f"<code>{user_id}</code></td>"
+                    f"<td>{rich_esc(admin_name)}<br>"
+                    f"<code>{admin_id}</code></td></tr>"
+                )
+            if rows:
                 body += (
-                    f"<p>{j}➤ {rich_esc(user)} <code>{user_id}</code></p>"
-                    f"<p>{pemoji('➡')} {rich_esc(_['auth_8'])} "
-                    f"{rich_esc(admin_name)} <code>{admin_id}</code></p>"
+                    "<table bordered striped compact>"
+                    f"<tr><th>#</th><th>{pemoji('👤')} ᴜꜱᴇʀ</th>"
+                    f"<th>{pemoji('➡')} {rich_esc(_['auth_8'])}</th></tr>"
+                    f"{rows}</table>"
                 )
             body += rich_button_row(
                 rich_button(f"{pemoji('🚀')} {_['BACK_BUTTON']}", callback_data="AU", style="primary"),

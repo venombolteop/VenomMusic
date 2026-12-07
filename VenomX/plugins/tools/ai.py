@@ -602,7 +602,7 @@ async def _is_chat_admin(client, message) -> bool:
 
 _AUTO_TASKS: dict = {}
 
-# Per-chat memory of what AutoDJ itself has queued, so the model cannot keep
+# Per-chat memory of what Autoplay itself has queued, so the model cannot keep
 # suggesting the same track every time the queue drains.
 _AUTO_RECENT: dict = {}
 _AUTO_RECENT_MAX = 80
@@ -723,7 +723,7 @@ async def _auto_dj_loop(chat_id: int):
             dur = str(details.get("duration_min") or details.get("dur") or "?")
             await put_queue(
                 chat_id, chat_id, f"vid_{vid}", title, dur,
-                "AI AutoDJ", vid, 0, "audio",
+                "Autoplay", vid, 0, "audio",
                 forceplay=False,
             )
             _remember_auto_track(chat_id, vid, details.get("title") or title)
@@ -732,8 +732,8 @@ async def _auto_dj_loop(chat_id: int):
         except Exception as e:  # noqa: BLE001
             import logging
 
-            logging.getLogger("[VenomAI-djauto]").warning(
-                "autodj loop error %s: %s", chat_id, type(e).__name__
+            logging.getLogger("[VenomAI-autoplay]").warning(
+                "autoplay loop error %s: %s", chat_id, type(e).__name__
             )
 
 
@@ -747,7 +747,7 @@ async def ai_djauto(client, message, _):
     )
     if not ok:
         return await reply_note(
-            message, f"{pemoji('🚫')} {_sc('sirf admins autoDJ on/off kar sakte.')}"
+            message, f"{pemoji('🚫')} {_sc('sirf admins autoplay on/off kar sakte.')}"
         )
     arg = ""
     if len(message.command) > 1:
@@ -762,7 +762,7 @@ async def ai_djauto(client, message, _):
             )
         return await reply_note(
             message,
-            f"{pemoji('🎛')} {_sc('AI AutoDJ ON')} — {_sc('queue khali hone pe khud fill karega.')}",
+            f"{pemoji('🎛')} {_sc('Autoplay ON')} — {_sc('queue khali hone pe khud fill karega.')}",
         )
     if arg in ("off", "disable", "0", "stop"):
         await ai_mem.set_setting(message.chat.id, "autodj", False)
@@ -770,13 +770,13 @@ async def ai_djauto(client, message, _):
         if task:
             task.cancel()
         return await reply_note(
-            message, f"{pemoji('⏹')} {_sc('AI AutoDJ OFF.')}"
+            message, f"{pemoji('⏹')} {_sc('Autoplay OFF.')}"
         )
     cur = on and _sc("ON") or _sc("OFF")
     await reply_note(
         message,
-        f"{pemoji('🎛')} {_sc('AI AutoDJ:')} <b>{cur}</b>\n"
-        f"{_sc('use: /djauto on | /djauto off')}",
+        f"{pemoji('🎛')} {_sc('Autoplay:')} <b>{cur}</b>\n"
+        f"{_sc('use: /autoplay on | /autoplay off')}",
     )
 
 

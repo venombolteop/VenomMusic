@@ -29,7 +29,9 @@ from VenomX.utils.rich_msg import (
     pemoji,
     rich_esc,
     rich_heading,
+    rich_note,
     send_rich,
+    status_html,
 )
 from VenomX.utils.stream.stream import stream
 
@@ -96,7 +98,8 @@ async def server_to_play(client, CallbackQuery, _):
         return await edit_rich(
             chat_id,
             mid,
-            f"<p>{rich_esc(_['tracks_2'].format(what))}</p>"
+            status_html(_['tracks_2'].format(what))
+            + rich_note(f"{pemoji('✨')} Try another top list or play something fresh.")
             + failed_top_markup(_),
         )
 
@@ -136,7 +139,8 @@ async def server_to_play(client, CallbackQuery, _):
         return await edit_rich(
             chat_id,
             mid,
-            f"<p>{rich_esc(_['tracks_2'].format(what))}</p>"
+            status_html(_['tracks_2'].format(what))
+            + rich_note(f"{pemoji('✨')} Try another top list or play something fresh.")
             + failed_top_markup(_),
         )
     try:
@@ -154,5 +158,5 @@ async def server_to_play(client, CallbackQuery, _):
     except Exception as e:
         ex_type = type(e).__name__
         err = e if ex_type == "AssistantErr" else _["general_3"].format(ex_type)
-        return await edit_rich(chat_id, mid, f"<p>{rich_esc(err)}</p>")
+        return await edit_rich(chat_id, mid, status_html(err))
     return await delete_msg(chat_id, mid)

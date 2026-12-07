@@ -98,6 +98,7 @@ async def _zone_card(_, markup: str, image_url: str) -> str:
     body = rich_img(image_url)
     body += rich_heading(f'{pemoji("📊")} ꜰᴜʟʟ ꜱᴛᴀᴛꜱ ᴢᴏɴᴇ', level=3)
     body += f"<aside><i>{pemoji('✨')} {rich_esc(_['stats_zone_tagline'])}</i></aside>"
+    body += rich_note(f"{pemoji('🟢')} <b>{rich_esc(_['stats_online'])}</b>")
     body += stats_section(
         "📌",
         _["stats_quick_glance"],
@@ -219,8 +220,12 @@ async def gstats_global(client, message, _):
     body = rich_img(thumbnail)
     body += rich_heading(f'{pemoji("🏆")} ᴛᴏᴘ ᴘʟᴀʏᴇᴅ ᴛʀᴀᴄᴋ', level=4)
     body += (
-        f"<p><b>{rich_esc(title)}</b></p>"
-        f"<p>{pemoji('🔥')} {rich_esc(app.mention)} — {rich_esc(co)}x</p>"
+        "<table bordered striped compact>"
+        f"<tr><td>{pemoji('🎵')} <b>ᴛʀᴀᴄᴋ</b></td>"
+        f"<td><b>{rich_esc(title)}</b></td></tr>"
+        f"<tr><td>{pemoji('🔥')} <b>ᴘʟᴀʏꜱ</b></td>"
+        f"<td><b>{rich_esc(co)}x</b> · {rich_esc(app.mention)}</td></tr>"
+        "</table>"
     )
     body += upl
     await _finish(
@@ -376,7 +381,8 @@ async def overall_stats(client, CallbackQuery, _):
     else:
         ass = "No"
     body = rich_heading(f'{pemoji("📊")} ᴠᴇɴᴏᴍ ʙᴏᴛ sᴛᴀᴛs', level=3)
-    body += f"<aside><i>{rich_esc(_['stats_live_note'])}</i></aside>"
+    body += f"<aside><i>{pemoji('✨')} {rich_esc(_['stats_live_note'])}</i></aside>"
+    body += rich_note(f"{pemoji('🟢')} <b>{rich_esc(_['stats_online'])}</b>")
     body += stats_section(
         "👥",
         _["stats_bot_overview"],

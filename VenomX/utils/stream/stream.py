@@ -31,9 +31,10 @@ from VenomX.utils.exceptions import AssistantErr
 from VenomX.utils.formatters import time_to_seconds
 from VenomX.utils.inline.playlist import close_markup
 from VenomX.utils.pastebin import Ayushbin
-from VenomX.utils.rich_msg import edit_any, rich_note_lines
+from VenomX.utils.rich_msg import edit_any, rich_esc
 from VenomX.utils.rich_panels import (
     notice_card,
+    notice_html,
     refresh_panel,
     replace_panel,
     spawn_now_playing,
@@ -52,6 +53,26 @@ def _video_height() -> int:
     limit = getattr(config, "VIDEO_STREAM_LIMIT", 720) or 720
     allowed = [h for h in _VIDEO_HEIGHTS if h <= limit]
     return allowed[-1] if allowed else 360
+
+
+def _queue_rows(position, title, duration, user_name):
+    return [
+        ("➕", "Added to queue", f"#{position}"),
+        ("🎵", "Title", rich_esc(title)),
+        ("⏱", "Duration", rich_esc(duration)),
+        ("👤", "Added by", rich_esc(user_name)),
+    ]
+
+
+def _playlist_rows(link, position):
+    return [
+        (
+            "🎶",
+            "Playlist",
+            f'<a href="{rich_esc(link)}">Checkout whole queued playlist</a>',
+        ),
+        ("➕", "Last queued position", f"#{position}"),
+    ]
 
 
 _prefetch_tasks = {}
@@ -412,6 +433,7 @@ async def _stream(
             mid_np = await notice_card(
                 _, original_chat_id, "ᴘʟᴀʏʟɪꜱᴛ ꜱᴜᴍᴍᴀʀʏ",
                 _["playlist_18"].format(link, position),
+                rows=_playlist_rows(link, position),
             )
             return
 
@@ -438,6 +460,7 @@ async def _stream(
             mid_np = await notice_card(
                 _, original_chat_id, "Qᴜᴇᴜᴇ",
                 _["queue_4"].format(position, title[:27], duration_min, user_name),
+                rows=_queue_rows(position, title, duration_min, user_name),
                 thumb=await gen_qthumb(vidid),
             )
         else:
@@ -508,6 +531,7 @@ async def _stream(
                 mid_np = await notice_card(
                     _, original_chat_id, "Qᴜᴇᴜᴇ",
                     _["queue_4"].format(position, title[:30], duration_min, user_name),
+                    rows=_queue_rows(position, title, duration_min, user_name),
                     thumb=thumb,
                 )
             else:
@@ -604,6 +628,7 @@ async def _stream(
                 mid_np = await notice_card(
                     _, original_chat_id, "ᴘʟᴀʏʟɪꜱᴛ ꜱᴜᴍᴍᴀʀʏ",
                     _["playlist_18"].format(link, position),
+                    rows=_playlist_rows(link, position),
                 )
                 return
 
@@ -629,6 +654,7 @@ async def _stream(
                 original_chat_id,
                 "Qᴜᴇᴜᴇ",
                 _["queue_4"].format(position, title[:30], duration_min, user_name),
+                rows=_queue_rows(position, title, duration_min, user_name),
             )
         else:
             if not forceplay:
@@ -675,6 +701,7 @@ async def _stream(
                 original_chat_id,
                 "Qᴜᴇᴜᴇ",
                 _["queue_4"].format(position, title[:30], duration_min, user_name),
+                rows=_queue_rows(position, title, duration_min, user_name),
             )
         else:
             if not forceplay:
@@ -724,6 +751,7 @@ async def _stream(
                 original_chat_id,
                 "Qᴜᴇᴜᴇ",
                 _["queue_4"].format(position, title[:30], duration_min, user_name),
+                rows=_queue_rows(position, title, duration_min, user_name),
             )
         else:
             if not forceplay:
@@ -776,7 +804,10 @@ async def _stream(
             position = len(db.get(chat_id)) - 1
             await edit_any(
                 mystic,
-                rich_note_lines(_["queue_4"].format(position, title[:30], duration_min, user_name)),
+                notice_html(
+                    "Qᴜᴇᴜᴇ",
+                    rows=_queue_rows(position, title, duration_min, user_name),
+                ),
             )
         else:
             if not forceplay:

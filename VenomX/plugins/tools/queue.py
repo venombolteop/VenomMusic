@@ -57,16 +57,30 @@ def get_duration(playing):
 def player_html(_, image, title, stream_type, user, run_info, cplay, videoid):
     body = rich_img(image)
     body += rich_heading(f'{pemoji("🎧")} ᴠᴇɴᴏᴍ ᴍᴜsɪᴄ ᴘʟᴀʏᴇʀ', level=4)
-    body += rich_note(f"{pemoji('🎼')} ᴘʟᴀʏɪɴɢ : <b>{rich_esc(title)}</b>")
-    body += rich_note(f"{pemoji('🔊')} sᴛʀᴇᴀᴍ : {rich_esc(stream_type)}")
-    body += rich_note(f"{pemoji('👤')} ᴘʟᴀʏᴇᴅ ʙʏ : <b>{rich_esc(_name(user))}</b>")
+    rows = (
+        f"<tr><td>{pemoji('🎼')} <b>ᴘʟᴀʏɪɴɢ</b></td>"
+        f"<td><b>{rich_esc(title)}</b></td></tr>"
+        f"<tr><td>{pemoji('🔊')} <b>sᴛʀᴇᴀᴍ</b></td>"
+        f"<td>{rich_esc(stream_type)}</td></tr>"
+        f"<tr><td>{pemoji('👤')} <b>ᴘʟᴀʏᴇᴅ ʙʏ</b></td>"
+        f"<td><b>{rich_esc(_name(user))}</b></td></tr>"
+    )
     if run_info is None:
-        body += rich_note(f"{pemoji('⏳')} ᴅᴜʀᴀᴛɪᴏɴ : ᴜɴᴋɴᴏᴡɴ")
-        body += rich_note(f"{pemoji('🗂')} ᴛᴀᴘ ᴏᴜᴛᴘᴜᴛ ᴛᴏ ᴠɪᴇᴡ ᴛʜᴇ ᴡʜᴏʟᴇ ǫᴜᴇᴜᴇ")
+        rows += (
+            f"<tr><td>{pemoji('⏳')} <b>ᴅᴜʀᴀᴛɪᴏɴ</b></td>"
+            "<td>ᴜɴᴋɴᴏᴡɴ</td></tr>"
+            f"<tr><td>{pemoji('🗂')} <b>ǫᴜᴇᴜᴇ</b></td>"
+            "<td>ᴛᴀᴘ ᴏᴜᴛᴘᴜᴛ ᴛᴏ ᴠɪᴇᴡ ᴛʜᴇ ᴡʜᴏʟᴇ ǫᴜᴇᴜᴇ</td></tr>"
+        )
+        body += f"<table bordered striped compact>{rows}</table>"
         body += queue_markup(_, "Unknown", cplay, videoid)
     else:
         played, dur = run_info
-        body += rich_note(f"{pemoji('⏱')} ᴛɪᴍᴇʀ : <b>{rich_esc(played)}</b> / {rich_esc(dur)}")
+        rows += (
+            f"<tr><td>{pemoji('⏱')} <b>ᴛɪᴍᴇʀ</b></td>"
+            f"<td><b>{rich_esc(played)}</b> / {rich_esc(dur)}</td></tr>"
+        )
+        body += f"<table bordered striped compact>{rows}</table>"
         body += queue_markup(_, "Inline", cplay, videoid, played, dur)
     return body
 
@@ -128,14 +142,21 @@ def queue_list_html(_, got, buttons_html, what="g", shown: int = 19, start: int 
     now_url = _track_link(now)
     now_title = _short(now.get("title"), 30)
     now_head = f'<a href="{now_url}">{rich_esc(now_title)}</a>' if now_url else rich_esc(now_title)
-    body += rich_note(f'{pemoji("🔴")} <b>ɴᴏᴡ ᴘʟᴀʏɪɴɢ</b><br>{now_head}')
     duration = str(now.get("dur") or "--:--").replace(" ", "")
-    body += rich_note(f'{pemoji("⏱")} {rich_esc(duration)}')
-    body += rich_note(f'{pemoji("👤")} {rich_esc(_short(_name(now.get("by")), 14))}')
+    body += (
+        "<table bordered striped compact>"
+        f"<tr><td>{pemoji('🔴')} <b>ɴᴏᴡ ᴘʟᴀʏɪɴɢ</b></td>"
+        f"<td>{now_head}</td></tr>"
+        f"<tr><td>{pemoji('⏱')} <b>ᴅᴜʀᴀᴛɪᴏɴ</b></td>"
+        f"<td>{rich_esc(duration)}</td></tr>"
+        f"<tr><td>{pemoji('👤')} <b>ᴀᴅᴅᴇᴅ ʙʏ</b></td>"
+        f"<td>{rich_esc(_short(_name(now.get('by')), 14))}</td></tr>"
+        "</table>"
+    )
 
 
     if upnext > 0:
-        body += f'<p>{pemoji("➡")} <b>ᴜᴘ ɴᴇxᴛ</b> • {upnext} ꜰᴏᴜɴᴅ</p>'
+        body += f'<p>{pemoji("➡")} <b>ᴜᴘ ɴᴇxᴛ</b> : {upnext} ꜰᴏᴜɴᴅ</p>'
         body += '<table bordered striped compact>'
         body += (
             f'<tr><th>#</th><th>{pemoji("🎵")} ᴛʀᴀᴄᴋ</th>'

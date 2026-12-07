@@ -62,7 +62,10 @@ async def stop_music(cli, message: Message):
         return await send_rich(
             message.chat.id,
             rich_heading(f'{pemoji("⚠")} ᴀɴᴏɴʏᴍᴏᴜs ᴀᴅᴍɪɴ ᴅᴇᴛᴇᴄᴛᴇᴅ', level=4)
-            + f"<p>{rich_esc(_['general_4'])}</p>"
+            + ("<table bordered striped compact>"
+                   f"<tr><td>{pemoji('⚠')} <b>ᴡʜʏ</b></td>"
+                   f"<td>{rich_esc(_['general_4'])}</td></tr>"
+                   "</table>")
             + rich_button_row(
                 rich_button("❓ ʜᴏᴡ ᴛᴏ ꜰɪx ᴛʜɪꜱ?", callback_data="AnonymousAdmin", style="danger"),
             ),

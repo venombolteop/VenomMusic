@@ -117,7 +117,12 @@ from VenomX.utils.database import (
 )
 from VenomX.utils.exceptions import AssistantErr
 from VenomX.utils.rich_panels import replace_panel, spawn_now_playing
-from VenomX.utils.rich_msg import RichMystic, send_rich
+from VenomX.utils.rich_msg import (
+    RichMystic,
+    downloading_html,
+    send_rich,
+    status_card,
+)
 from VenomX.utils.stream.autoclear import auto_clean
 from VenomX.utils.thumbnails import gen_thumb
 
@@ -985,7 +990,7 @@ class Call:
                 n, link = await Platform.youtube.video(videoid, True)
                 if n == 0:
                     await _drop_old_card(old_mystic)
-                    return await send_rich(original_chat_id, f"<p>{_['call_7']}</p>")
+                    return await status_card(original_chat_id, _["call_7"])
                 is_remote = _needs_proxy(link)
                 ffmpeg_params = (_REMOTE_FFMPEG_PARAMS_VIDEO if is_remote else _LOCAL_FFMPEG_PARAMS_VIDEO) if video else (_REMOTE_FFMPEG_PARAMS if is_remote else _LOCAL_FFMPEG_PARAMS)
                 if video:
@@ -1020,15 +1025,16 @@ class Call:
                     current[chat_id] = Playback(link)
                 except Exception:
                     await _drop_old_card(old_mystic)
-                    return await send_rich(original_chat_id, f"<p>{_['call_7']}</p>")
+                    return await status_card(original_chat_id, _["call_7"])
                 mid_np = await _spawn_then_clean(
                     _, chat_id, old_mystic, None, title, check[0]["dur"], user,
                     thumb=await gen_thumb(videoid),
                 )
             elif "vid_" in queued:
                 video = True if str(streamtype) == "video" else False
-                rich_mid = await send_rich(original_chat_id, f"<p>{_['call_8']}</p>")
-                mystic = RichMystic(original_chat_id, rich_mid)
+                mystic = await status_card(
+                    original_chat_id, downloading_html()
+                )
                 from VenomX.utils.stream.stream import play_youtube_source
                 image = None
                 if not video and config.PRIVATE_BOT_MODE == str(True):
@@ -1106,7 +1112,7 @@ class Call:
                     current[chat_id] = Playback(play_source)
                 except Exception:
                     await _drop_old_card(old_mystic)
-                    return await send_rich(original_chat_id, f"<p>{_['call_7']}</p>")
+                    return await status_card(original_chat_id, _["call_7"])
                 try:
                     from VenomX.utils.stream.stream import _play_source_tag
                     db[chat_id][0]["source"] = _play_source_tag(play_source)
@@ -1162,7 +1168,7 @@ class Call:
                     current[chat_id] = Playback(queued)
                 except Exception:
                     await _drop_old_card(old_mystic)
-                    return await send_rich(original_chat_id, f"<p>{_['call_7']}</p>")
+                    return await status_card(original_chat_id, _["call_7"])
                 if videoid == "telegram":
                     mid_np = await _spawn_then_clean(
                         _, chat_id, old_mystic, None, title, check[0]["dur"], user,

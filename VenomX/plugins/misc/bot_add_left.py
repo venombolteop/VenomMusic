@@ -13,6 +13,8 @@ from VenomX.utils.database import delete_served_chat, get_assistant, is_on_off
 from VenomX.utils.rich_msg import (
     pemoji,
     rich_esc,
+    rich_heading,
+    rich_note,
     rich_url_button,
     rich_button_row,
     send_rich,
@@ -36,13 +38,25 @@ async def on_bot_added(_, message):
                 adder = message.from_user
                 adder_name = rich_esc((adder.first_name if adder else "Unknown") or "Unknown")
                 adder_id = adder.id if adder else 0
-                body = (
-                    f"<p>{pemoji('🧮')} <b>#New_Group</b></p>"
-                    + f"<p>{pemoji('🚀')} ᴄʜᴀᴛ ɴᴀᴍᴇ: <b>{rich_esc(message.chat.title)}</b></p>"
-                    + f"<p>{pemoji('🔗')} ᴄʜᴀᴛ ɪᴅ: <code>{message.chat.id}</code></p>"
-                    + f"<p>{pemoji('👥')} ᴄʜᴀᴛ ᴜꜱᴇʀɴᴀᴍᴇ: @{rich_esc(username)}</p>"
-                    + f"<p>{pemoji('🎧')} ᴍᴇᴍʙᴇʀꜱ: {count}</p>"
-                    + f"<p>{pemoji('✨')} ᴀᴅᴅᴇᴅ ʙʏ: {adder_name}</p>"
+                body = rich_heading(
+                    f"{pemoji('🧮')} #New_Group", level=4
+                )
+                body += (
+                    "<table bordered striped compact>"
+                    f"<tr><td>{pemoji('🚀')} <b>ᴄʜᴀᴛ ɴᴀᴍᴇ</b></td>"
+                    f"<td><b>{rich_esc(message.chat.title)}</b></td></tr>"
+                    f"<tr><td>{pemoji('🔗')} <b>ᴄʜᴀᴛ ɪᴅ</b></td>"
+                    f"<td><code>{message.chat.id}</code></td></tr>"
+                    f"<tr><td>{pemoji('👥')} <b>ᴜꜱᴇʀɴᴀᴍᴇ</b></td>"
+                    f"<td>@{rich_esc(username)}</td></tr>"
+                    f"<tr><td>{pemoji('🎧')} <b>ᴍᴇᴍʙᴇʀꜱ</b></td>"
+                    f"<td>{count}</td></tr>"
+                    f"<tr><td>{pemoji('✨')} <b>ᴀᴅᴅᴇᴅ ʙʏ</b></td>"
+                    f"<td>{adder_name}</td></tr>"
+                    "</table>"
+                )
+                body += rich_note(
+                    f"{pemoji('✨')} Bot joined this chat successfully."
                 )
                 await send_rich(
                     LOGGER_ID,
@@ -79,12 +93,23 @@ async def on_bot_kicked(_, message: Message):
             )
             chat_id = message.chat.id
             remover_id = remover.id if remover else 0
-            left = (
-                f"<p>{pemoji('⚠')} <b>#Left_group</b></p>"
-                f"<p>{pemoji('🚀')} ᴄʜᴀᴛ ɴᴀᴍᴇ: <b>{title}</b></p>"
-                f"<p>{pemoji('🔗')} ᴄʜᴀᴛ ɪᴅ: <code>{chat_id}</code></p>"
-                f"<p>{pemoji('👥')} ᴄʜᴀᴛ ᴜꜱᴇʀɴᴀᴍᴇ: {username}</p>"
-                f"<p>{pemoji('✨')} ʀᴇᴍᴏᴠᴇᴅ ʙʏ: {remove_by}</p>"
+            left = rich_heading(
+                f"{pemoji('⚠')} #Left_group", level=4
+            )
+            left += (
+                "<table bordered striped compact>"
+                f"<tr><td>{pemoji('🚀')} <b>ᴄʜᴀᴛ ɴᴀᴍᴇ</b></td>"
+                f"<td><b>{title}</b></td></tr>"
+                f"<tr><td>{pemoji('🔗')} <b>ᴄʜᴀᴛ ɪᴅ</b></td>"
+                f"<td><code>{chat_id}</code></td></tr>"
+                f"<tr><td>{pemoji('👥')} <b>ᴜꜱᴇʀɴᴀᴍᴇ</b></td>"
+                f"<td>{username}</td></tr>"
+                f"<tr><td>{pemoji('✨')} <b>ʀᴇᴍᴏᴠᴇᴅ ʙʏ</b></td>"
+                f"<td>{remove_by}</td></tr>"
+                "</table>"
+            )
+            left += rich_note(
+                f"{pemoji('⚠')} Bot was removed from this chat."
             )
             await send_rich(
                 LOGGER_ID,

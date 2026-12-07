@@ -124,7 +124,7 @@ AI_COMMAND : ["ai"]
 DJ_COMMAND : ["dj", "aidj"]
 IDENTIFY_COMMAND : ["identify", "songname"]
 PERSONA_COMMAND : ["persona"]
-DJAUTO_COMMAND : ["djauto"]
+DJAUTO_COMMAND : ["autoplay"]
 
 # Venom AI - chatbot
 CHATBOT_COMMAND : ["chatbot", "aichat"]

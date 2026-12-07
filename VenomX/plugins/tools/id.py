@@ -1,8 +1,11 @@
 from VenomX import app
 from VenomX.utils.rich_msg import (
     no_preview,
+    pemoji,
     reply_note,
     rich_esc,
+    rich_heading,
+    rich_note,
     send_rich,
     status_card,
 )
@@ -13,16 +16,23 @@ from pyrogram.enums import ParseMode
 @app.on_message(filters.command("me"))
 async def ids(_, message):
     reply = message.reply_to_message
+    rows = (
+        f"<tr><td>{pemoji('👤')} <b>ʏᴏᴜʀ ɪᴅ</b></td>"
+        f"<td><code>{message.from_user.id}</code></td></tr>"
+    )
     if reply:
-        await send_rich(
-            message.chat.id,
-            f"<p>ʏᴏᴜʀ ɪᴅ: {message.from_user.id}<br>{reply.from_user.first_name}'s ɪᴅ: {reply.from_user.id}<br>ᴄʜᴀᴛ ɪᴅ: {message.chat.id}</p>",
+        rows += (
+            f"<tr><td>{pemoji('👥')} <b>ʀᴇᴘʟɪᴇᴅ ᴜꜱᴇʀ</b></td>"
+            f"<td><code>{reply.from_user.id}</code></td></tr>"
         )
-    else:
-        await send_rich(
-            message.chat.id,
-            f"<p>ʏᴏᴜʀ ɪᴅ: {message.from_user.id}<br>ᴄʜᴀᴛ ɪᴅ: {message.chat.id}</p>",
-        )
+    rows += (
+        f"<tr><td>{pemoji('💬')} <b>ᴄʜᴀᴛ ɪᴅ</b></td>"
+        f"<td><code>{message.chat.id}</code></td></tr>"
+    )
+    body = rich_heading(f"{pemoji('🆔')} ᴜꜱᴇʀ & ᴄʜᴀᴛ ɪᴅꜱ", level=4)
+    body += f"<table bordered striped compact>{rows}</table>"
+    body += rich_note(f"{pemoji('✨')} Share these IDs only with trusted admins.")
+    await send_rich(message.chat.id, body)
 
 ####
 

@@ -694,6 +694,7 @@ async def send_rich(
             kwargs["reply_markup"] = reply_markup
         if reply_to:
             kwargs["reply_parameters"] = ReplyParameters(message_id=int(reply_to))
+        html = _promote_plain(html)
         bhtml = _beautify(_drop_bad_imgs(html))
         log.info(
             "[rich send] chat=%s anchor=%s%s%s emoji_tags=%s",
@@ -792,6 +793,7 @@ async def edit_rich(chat_id: int, message_id: int, html: str, reply_markup=None)
             # This message already proved it rejects img edits — go straight
             # to the stripped body, no failed first attempt.
             html = _strip_imgs(html)
+        html = _promote_plain(html)
         bhtml = _beautify(_drop_bad_imgs(html))
         log.info(
             "[rich edit] chat=%s mid=%s emoji_tags=%s reply_markup=%s",
@@ -962,42 +964,114 @@ def _style_status(text: str) -> str:
         # already richly built by the caller — leave it alone
         return text
     esc = rich_esc(text)
-    if "<tg-emoji" in esc:
-        return rich_note(esc)
+    lead_html = ""
+    em = re.match(r"\s*(<tg-emoji\b[^>]*>.*?</tg-emoji>)", esc, re.S)
+    if em:
+        lead_html = em.group(1)
+        esc = esc[em.end():].lstrip()
     first, _, rest = esc.partition("\n")
     first = first.strip()
     lead = ""
-    if first and first[0].isprintable() and not first[0].isalnum() \
+    if not lead_html and first and first[0].isprintable() and not first[0].isalnum() \
             and not first[0].isspace() and first[0] not in "&<*-–—([{~`\"'’“_#!?.,:;/|":
         lead = first[0]
         body = first[1:].lstrip("\ufe0f\u200d\u20e3 \t")
     else:
         body = first
-    if not body or len(body) > 64:
-        # Long single lines are bodies, not titles; avoid duplicating them.
-        full = esc.strip()
-        return rich_note(full) if full else ""
-    heading = f"<h4>{pemoji(lead or '💠')} {body}</h4>"
-    if rest.strip():
-        return heading + rich_note(rest.strip())
+    visible = len(re.sub(r"<[^>]+>", "", body))
+    if not body:
+        return lead_html or ""
+    if visible > 64:
+        full = f"{lead_html} {esc.strip()}".strip().replace("\n", "<br>")
+        return (
+            "<table bordered striped compact>"
+            f"<tr><td>{pemoji('💠')} <b>Status</b></td>"
+            f"<td>{full}</td></tr></table>"
+        )
+    icon = lead_html or pemoji(lead or "💠")
+    heading = f"<h4>{icon} {body}</h4>"
+    rest = rest.strip()
+    if rest:
+        if "\n" not in rest and len(re.sub(r"<[^>]+>", "", rest)) <= 90:
+            return heading + rich_note(rest)
+        return (
+            heading
+            + "<table bordered striped compact>"
+            f"<tr><td>{pemoji('📝')} <b>Details</b></td>"
+            f"<td>{rest.replace(chr(10), '<br>')}</td></tr></table>"
+        )
     return heading
+
+
+_PROMOTE_P_RE = re.compile(
+    r"\s*<p\b[^>]*>(.*?)</p>\s*((?:<tg-button-row\b.*)?)", re.S | re.I
+)
+_PROMOTE_BLOCK_RE = re.compile(
+    r"<(?:h[1-6]|p|table|blockquote|aside|pre|footer|details)\b", re.I
+)
+
+
+def _promote_plain(html: str) -> str:
+    """Upgrade a bare <p> card into a premium status layout.
+
+    Many old command paths still send ``<p>text</p>`` (optionally followed by
+    a rich button row). Route those through _style_status so they get a
+    heading plus a table/quote instead of a bare paragraph.
+    """
+    if not isinstance(html, str):
+        return html
+    m = _PROMOTE_P_RE.fullmatch(html)
+    if not m:
+        return html
+    inner, tail = m.groups()
+    if _PROMOTE_BLOCK_RE.search(inner):
+        return html
+    return _style_status(inner) + (tail or "")
 
 
 def no_preview() -> LinkPreviewOptions:
     return LinkPreviewOptions(is_disabled=True)
 
 
-async def status_card(chat_id: int, text: str, fallback_message=None):
+def downloading_html() -> str:
+    """Premium card shown while the next playlist track is being fetched."""
+    body = rich_heading(
+        f"{pemoji('📥')} ᴅᴏᴡɴʟᴏᴀᴅɪɴɢ ɴᴇxᴛ ᴛʀᴀᴄᴋ", level=4
+    )
+    body += (
+        "<table bordered striped compact>"
+        f"<tr><td>{pemoji('🎶')} <b>ꜱᴏᴜʀᴄᴇ</b></td>"
+        "<td>ᴘʟᴀʏʟɪꜱᴛ</td></tr>"
+        f"<tr><td>{pemoji('📦')} <b>ꜱᴛᴀᴛᴜꜱ</b></td>"
+        "<td>ᴅᴏᴡɴʟᴏᴀᴅɪɴɢ</td></tr>"
+        "</table>"
+    )
+    body += rich_note(
+        f"{pemoji('✨')} Fetching the next track from your playlist. "
+        "This may take a moment."
+    )
+    return body
+
+
+def status_html(text: str) -> str:
+    """Public helper for callers that need a styled status body to edit."""
+    return _style_status(text)
+
+
+async def status_card(chat_id: int, text: str, fallback_message=None,
+                      note: str | None = None):
     """Send a rich 'working on it...' card and return its adapter handle.
 
     fallback_message: a pyrogram Message used verbatim (reply) when the rich
     send fails, so the status stays visible instead of silently no-oping.
+    note: optional one-line hint added below the status heading.
     """
     if fallback_message is not None:
         set_anchor(chat_id, fallback_message.id)
-    mid = await send_rich(
-        chat_id, _style_status(text), reply_to=get_anchor(chat_id)
-    )
+    body = _style_status(text)
+    if note:
+        body += rich_note(rich_esc(note))
+    mid = await send_rich(chat_id, body, reply_to=get_anchor(chat_id))
     if not mid and fallback_message is not None:
         try:
             return await fallback_message.reply_text(

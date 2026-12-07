@@ -15,7 +15,15 @@ from VenomX.core.call import Ayush
 from VenomX.utils.decorators.play import PlayWrapper
 from VenomX.utils.logger import play_logs
 from VenomX.utils.stream.stream import stream
-from VenomX.utils.rich_msg import pemoji, reply_note, rich_esc, send_rich, status_card
+from VenomX.utils.rich_msg import (
+    pemoji,
+    reply_note,
+    rich_esc,
+    rich_heading,
+    rich_note,
+    send_rich,
+    status_card,
+)
 
 
 @app.on_message(command("STREAM_COMMAND") & filters.group & ~BANNED_USERS)
@@ -46,12 +54,23 @@ async def stream_command(
             )
             _title = rich_esc(message.chat.title or "ᴜɴᴋɴᴏᴡɴ ᴄʜᴀᴛ")
             _uname = f"@{message.chat.username}" if message.chat.username else "ɴᴏɴᴇ"
-            return await send_rich(
-                config.LOGGER_ID,
-                f"<p>{pemoji('🔇')} <b>#No_Voice_Chat</b> {_title}</p>"
-                f"<p>{pemoji('🆔')} ᴄʜᴀᴛ ɪᴅ: <code>{message.chat.id}</code></p>"
-                f"<p>{pemoji('🔗')} ᴜꜱᴇʀɴᴀᴍᴇ: {_uname}</p>",
+            body = rich_heading(
+                f"{pemoji('🔇')} #No_Voice_Chat", level=4
             )
+            body += (
+                "<table bordered striped compact>"
+                f"<tr><td>{pemoji('🚀')} <b>ᴄʜᴀᴛ</b></td>"
+                f"<td>{_title}</td></tr>"
+                f"<tr><td>{pemoji('🆔')} <b>ᴄʜᴀᴛ ɪᴅ</b></td>"
+                f"<td><code>{message.chat.id}</code></td></tr>"
+                f"<tr><td>{pemoji('🔗')} <b>ᴜꜱᴇʀɴᴀᴍᴇ</b></td>"
+                f"<td>{_uname}</td></tr>"
+                "</table>"
+            )
+            body += rich_note(
+                f"{pemoji('✨')} Start a voice chat and try again."
+            )
+            return await send_rich(config.LOGGER_ID, body)
         except Exception as e:
             return await mystic.edit_text(_["general_3"].format(type(e).__name__))
         await mystic.edit_text(_["str_2"])

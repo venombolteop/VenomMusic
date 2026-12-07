@@ -33,7 +33,10 @@ from VenomX.utils.rich_msg import (
 def _anon_note(_):
     return (
         rich_heading(f'{pemoji("⚠")} ᴀɴᴏɴʏᴍᴏᴜꜱ ᴀᴅᴍɪɴ ᴅᴇᴛᴇᴄᴛᴇᴅ', level=4)
-        + f"<p>{rich_esc(_['general_4'])}</p>"
+        + ("<table bordered striped compact>"
+                   f"<tr><td>{pemoji('⚠')} <b>ᴡʜʏ</b></td>"
+                   f"<td>{rich_esc(_['general_4'])}</td></tr>"
+                   "</table>")
         + rich_button_row(
             rich_button("❓ ʜᴏᴡ ᴛᴏ ꜰɪx ᴛʜɪꜱ?", callback_data="AnonymousAdmin", style="danger"),
         )

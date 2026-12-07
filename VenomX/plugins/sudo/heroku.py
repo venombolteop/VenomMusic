@@ -34,8 +34,16 @@ from VenomX.utils.database import (
 from VenomX.utils.decorators import AdminActual, language
 from VenomX.utils.decorators.language import language
 from VenomX.utils.pastebin import Ayushbin
-from VenomX.utils.rich_msg import no_preview, send_note, send_rich
-from VenomX.utils.rich_msg import reply_note, status_card
+from VenomX.utils.rich_msg import (
+    no_preview,
+    pemoji,
+    reply_note,
+    rich_heading,
+    rich_note,
+    send_note,
+    send_rich,
+    status_card,
+)
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -288,10 +296,21 @@ async def update_(client, message, _):
         served_chats = await get_active_chats()
         for x in served_chats:
             try:
-                await send_rich(
-                    int(x),
-                    f"<p>{app.mention} Is updated herself<br>You can start playing after 15-20 Seconds</p>",
+                body = rich_heading(
+                    f"{pemoji('🚀')} ʙᴏᴛ ᴜᴘᴅᴀᴛᴇᴅ", level=4
                 )
+                body += (
+                    "<table bordered striped compact>"
+                    f"<tr><td>{pemoji('📦')} <b>ꜱᴛᴀᴛᴜꜱ</b></td>"
+                    "<td>ᴜᴘᴅᴀᴛᴇᴅ ꜱᴜᴄᴄᴇꜱꜱꜰᴜʟʟʏ</td></tr>"
+                    f"<tr><td>{pemoji('⏳')} <b>ᴇᴛᴀ</b></td>"
+                    "<td>15–20 ꜱᴇᴄᴏɴᴅꜱ</td></tr>"
+                    "</table>"
+                )
+                body += rich_note(
+                    f"{pemoji('✨')} Start playing again after the bot reconnects."
+                )
+                await send_rich(int(x), body)
                 await remove_active_chat(x)
                 await remove_active_video_chat(x)
             except Exception:
@@ -364,10 +383,21 @@ async def restart_(client, message):
     ac_chats = await get_active_chats()
     for x in ac_chats:
         try:
-            await send_rich(
-                int(x),
-                f"<p>{app.mention} Is restarting...<br>You can start playing after 15-20 seconds</p>",
+            body = rich_heading(
+                f"{pemoji('🔄')} ʙᴏᴛ ʀᴇꜱᴛᴀʀᴛɪɴɢ", level=4
             )
+            body += (
+                "<table bordered striped compact>"
+                f"<tr><td>{pemoji('📦')} <b>ꜱᴛᴀᴛᴜꜱ</b></td>"
+                "<td>ʀᴇꜱᴛᴀʀᴛ ɪɴ ᴘʀᴏɢʀᴇꜱꜱ</td></tr>"
+                f"<tr><td>{pemoji('⏳')} <b>ᴇᴛᴀ</b></td>"
+                "<td>15–20 ꜱᴇᴄᴏɴᴅꜱ</td></tr>"
+                "</table>"
+            )
+            body += rich_note(
+                f"{pemoji('✨')} Start playing again after the bot reconnects."
+            )
+            await send_rich(int(x), body)
             await remove_active_chat(x)
             await remove_active_video_chat(x)
         except Exception:

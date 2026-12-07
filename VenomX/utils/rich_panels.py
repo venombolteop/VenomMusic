@@ -11,6 +11,7 @@
 import asyncio
 import re
 import time
+from html import escape as _esc_url
 from weakref import WeakValueDictionary
 
 from VenomX.utils.stream.playback import current
@@ -18,6 +19,7 @@ from VenomX.utils.stream.playback import current
 from VenomX import LOGGER
 from VenomX.misc import db
 from VenomX.utils.inline.play import get_progress_bar
+from VenomX.utils.rich_cards import track_url
 from VenomX.utils.rich_msg import (
     RichMystic,
     edit_rich,
@@ -197,9 +199,11 @@ def _next_html(chat_id: int) -> str:
         else:
             link = title
         return (
-            f"<p>{pemoji('➡')} <b>ᴜᴘ ɴᴇxᴛ</b>: {link}<br>"
-            f"{pemoji('⏱')} {dur}<br>"
-            f"{pemoji('👤')} {by}</p>"
+            "<table bordered striped compact>"
+            f"<tr><td>{pemoji('➡')} <b>ᴜᴘ ɴᴇxᴛ</b></td><td>{link}</td></tr>"
+            f"<tr><td>{pemoji('⏱')} <b>ᴅᴜʀᴀᴛɪᴏɴ</b></td><td>{dur}</td></tr>"
+            f"<tr><td>{pemoji('👤')} <b>ᴀᴅᴅᴇᴅ ʙʏ</b></td><td>{by}</td></tr>"
+            "</table>"
         )
     except Exception:
         return ""
@@ -228,11 +232,22 @@ def _body(
         and "live_" not in str(videoid)
     ):
         title_txt = f'<a href="https://youtu.be/{videoid}">{title_txt}</a>'
-    # Pull-quote card: centered track info with highlighted values.
-    body += rich_note(f"{pemoji('🎵')} <b>{title_txt}</b>")
-    body += rich_note(f"{pemoji('⏱')} <mark>{rich_esc(duration_min)} ᴍɪɴꜱ</mark>")
-    body += rich_note(f"{pemoji('🎤')} {rich_esc(user_name)}")
-    body += f"<footer>{pemoji('📡')} ᴘʟᴀʏɪɴɢ ᴠɪᴀ {rich_esc(src or 'ᴠᴇɴᴏᴍ ᴘʀᴇᴍɪᴜᴍ')}</footer>"
+    # Track details as a table: long titles and decorated usernames stop
+    # turning the card into a wall of quotes. Only the "playing via" line
+    # stays as a centered pull-quote.
+    body += (
+        "<table bordered striped compact>"
+        f"<tr><td>{pemoji('🎵')} <b>ᴛɪᴛʟᴇ</b></td><td>{title_txt}</td></tr>"
+        f"<tr><td>{pemoji('⏱')} <b>ᴅᴜʀᴀᴛɪᴏɴ</b></td>"
+        f"<td>{rich_esc(duration_min)}</td></tr>"
+        f"<tr><td>{pemoji('🎤')} <b>ʀᴇǫᴜᴇꜱᴛᴇᴅ ʙʏ</b></td>"
+        f"<td>{rich_esc(user_name)}</td></tr>"
+        "</table>"
+    )
+    body += rich_note(
+        f"{pemoji('📡')} <i>ᴘʟᴀʏɪɴɢ ᴠɪᴀ <b>"
+        f"{rich_esc(src or 'ᴠᴇɴᴏᴍ ᴘʀᴇᴍɪᴜᴍ')}</b></i>"
+    )
     body += rich_button_row(
         rich_url_button(f"{pemoji('💬')} ꜱᴜᴘᴘᴏʀᴛ", "https://t.me/venom_chatting"),
         align="center",
@@ -409,7 +424,11 @@ async def replace_panel(chat_id: int, message_id: int, text: str, *, entry=None)
         if text == "Playback ended.":
             body = rich_heading(f"{pemoji('🎧')} Playback ended", level=3)
             if entry and entry.get("title"):
-                body += rich_note(f"{pemoji('🎵')} <b>{rich_esc(entry['title'])}</b>")
+                title = rich_esc(entry["title"])
+                url = track_url(entry)
+                if url:
+                    title = f'<a href="{_esc_url(str(url), quote=True)}">{title}</a>'
+                body += rich_note(f"{pemoji('🎵')} <b>{title}</b>")
                 if entry.get("dur"):
                     body += rich_note(f"{pemoji('⏱')} {rich_esc(entry['dur'])}")
             body += rich_note(f"{pemoji('✨')} Queue complete. Send /play to start another track.")
@@ -442,19 +461,39 @@ async def snapshot_card(chat_id: int) -> int | None:
     return await _send_card(chat_id, body + _rows(chat_id, videoid, played, total_sec))
 
 
+def notice_html(heading: str, body_text: str = "", thumb=None, rows=None) -> str:
+    """Build a notice body: structured rows become a table, not a quote wall."""
+    html = rich_heading(f"{pemoji('🎵')} {rich_esc(heading)}", level=4)
+    if thumb:
+        html += rich_img(thumb)
+    if rows:
+        html += "<table bordered striped compact>"
+        for emoji, label, value in rows:
+            html += (
+                f"<tr><td>{pemoji(emoji)} <b>{rich_esc(label)}</b></td>"
+                f"<td>{value}</td></tr>"
+            )
+        html += "</table>"
+    elif body_text:
+        html += rich_note_lines(body_text)
+    return html
+
+
 async def notice_card(
     _,
     chat_id: int,
     heading: str,
     body_text: str,
     thumb=None,
+    rows=None,
 ) -> int | None:
-    """Small rich notice card (added-to-queue, playlist done, etc.)."""
-    html = rich_heading(f"{pemoji('🎵')} {rich_esc(heading)}", level=4)
-    if thumb:
-        html += rich_img(thumb)
-    if body_text:
-        html += rich_note_lines(body_text)
+    """Small rich notice card (added-to-queue, playlist done, etc.).
+
+    Pass ``rows`` as ``(emoji, label, value_html)`` tuples whenever the notice
+    has structured data — that renders as a table instead of stacking a quote
+    for every line. ``body_text`` remains the fallback for free-form notices.
+    """
+    html = notice_html(heading, body_text, thumb, rows)
     html += rich_button_row(
         rich_button(f"{pemoji('❌')} ᴄʟᴏꜱᴇ", callback_data="close", style="danger"),
         align="center",
