@@ -22,17 +22,25 @@ async def hot_chart(client, message, _):
         return await reply_note(
             message, f"{pemoji('🔥')} ꜱᴛɪʟʟ ᴄᴏʟᴅ — ᴘʟᴀʏ ꜱᴏᴍᴇ ᴛʀᴀᴄᴋꜱ ꜰɪʀꜱᴛ!"
         )
-    lines = []
     medals = ["🥇", "🥈", "🥉"]
+    rows = ""
     for rank, t in enumerate(tracks, 1):
         badge = medals[rank - 1] if rank <= 3 else f"{rank}."
         title = rich_esc(str(t["title"])[:42])
-        lines.append(f"{badge} <b>{title}</b> — <mark>{t['plays']} ᴘʟᴀʏꜱ</mark>")
+        rows += (
+            f"<tr><td>{badge}</td>"
+            f"<td><b>{title}</b></td>"
+            f"<td><mark>{t['plays']} ᴘʟᴀʏꜱ</mark></td></tr>"
+        )
     body = (
         rich_heading(f"{pemoji('🔥')} ᴠᴇɴᴏᴍ ʜᴏᴛ ᴄʜᴀʀᴛ", level=4)
         + "<hr/>"
         + rich_note(f"{pemoji('📊')} ᴛᴏᴘ ᴏꜰ ᴛʜɪꜱ ᴄʜᴀᴛ")
-        + rich_note("<br>".join(lines))
+        + "<table bordered striped compact>"
+        + f"<tr><th>#</th><th>{pemoji('🎵')} ᴛʀᴀᴄᴋ</th>"
+        + f"<th>{pemoji('🔥')} ᴘʟᴀʏꜱ</th></tr>"
+        + rows
+        + "</table>"
         + f"<footer>{pemoji('🎯')} ꜱᴛʀᴇᴀᴍ ꜱᴏɴɢꜱ ᴛᴏ ᴄʟɪᴍʙ ᴛʜᴇ ʙᴏᴀʀᴅ</footer>"
     )
     await send_rich(message.chat.id, body)
