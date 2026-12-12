@@ -8,6 +8,8 @@ import re
 import string
 import time as _time
 
+from pathlib import Path
+
 from pyrogram import filters
 from pyrogram.errors import ChatWriteForbidden
 from pyrogram.types import Message
@@ -16,6 +18,13 @@ import config
 from config import BANNED_USERS, lyrical
 from strings import command
 from VenomX import app, LOGGER, Platform
+from VenomX.misc import db
+from VenomX.platforms.telegram_posts import (
+    TelegramPostError,
+    is_telegram_post_input,
+    prepare_public_post,
+)
+from VenomX.utils.database.assistantdatabase import get_assistant
 from VenomX.utils import seconds_to_min, time_to_seconds
 from VenomX.utils.database import is_video_allowed
 from VenomX.utils.decorators.play import PlayWrapper
@@ -32,6 +41,38 @@ from VenomX.utils.stream.stream import stream
 from VenomX.utils.notify import notify_owner
 
 _PLAY_LOG = "Play"
+
+
+async def _play_public_telegram(_, mystic, message, chat_id, video, url, forceplay, user_name):
+    if video and not await is_video_allowed(message.chat.id):
+        return await mystic.edit_text(_["play_3"])
+    details = None
+    try:
+        assistant = await get_assistant(chat_id)
+        details = await prepare_public_post(
+            assistant, url, video=bool(video), duration_limit=config.DURATION_LIMIT,
+            size_limit=config.TG_VIDEO_FILESIZE_LIMIT if video else config.TG_AUDIO_FILESIZE_LIMIT,
+        )
+        await stream(
+            _, mystic, message.from_user.id, details, chat_id, user_name, message.chat.id,
+            video=video, streamtype="telegram", forceplay=forceplay,
+        )
+    except TelegramPostError as exc:
+        LOGGER(_PLAY_LOG).warning("[PLAY] Public Telegram post rejected (%s)", type(exc.__cause__ or exc).__name__)
+        return await mystic.edit_text(str(exc))
+    except Exception as exc:
+        error_type = type(exc).__name__
+        LOGGER(_PLAY_LOG).warning("[PLAY] Public Telegram playback failed (%s)", error_type)
+        return await mystic.edit_text(str(exc) if error_type == "AssistantErr" else _["general_3"].format(error_type))
+    finally:
+        if details and not any(item.get("file") == details["path"] for item in db.get(chat_id, ())):
+            # The stream may have already queued the file before a card edit failed.
+            # Leave queued files to the existing autoclean; only remove orphaned files.
+            try:
+                Path(details["path"]).unlink(missing_ok=True)
+            except OSError as exc:
+                LOGGER(_PLAY_LOG).warning("[PLAY] Telegram temp cleanup failed (%s)", type(exc).__name__)
+    return await mystic.delete()
 
 
 @app.on_message(
@@ -55,7 +96,8 @@ async def play_commnd(
     fplay,
 ):
     t0 = _time.monotonic()
-    query_text = message.text or ""
+    telegram_post = is_telegram_post_input(url)
+    query_text = "[Telegram post]" if telegram_post else message.text or ""
     LOGGER(_PLAY_LOG).info(
         "[PLAY] command received from user=%s chat=%s text=%s",
         message.from_user.id if message.from_user else "?",
@@ -89,6 +131,8 @@ async def play_commnd(
         if message.reply_to_message
         else None
     )
+    if telegram_post:
+        return await _play_public_telegram(_, mystic, message, chat_id, video, url, fplay, user_name)
     if audio_telegram:
         if audio_telegram.file_size > config.TG_AUDIO_FILESIZE_LIMIT:
             return await mystic.edit_text(_["play_5"])
