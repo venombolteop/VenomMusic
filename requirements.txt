@@ -8,6 +8,7 @@ ffmpeg-python==0.2.0
 gitpython==3.2.1
 hachoir==3.4.0
 heroku3==5.2.1
+six==1.17.0
 httpx[http2]==0.28.1
 motor==3.7.1
 pillow==13.0.0
