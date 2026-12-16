@@ -4,6 +4,7 @@
 # Song download module — rich-message panels (Bot API 10.3) + Venom branding.
 #
 
+import logging
 import os
 import re
 
@@ -39,6 +40,7 @@ from VenomX.utils.rich_msg import (
 )
 
 
+_logger = logging.getLogger(__name__)
 _recent_songs = {}
 
 
@@ -475,11 +477,17 @@ async def song_download_cb(client, CallbackQuery, _):
                     format_id=format_id,
                     title=title,
                 )
+        # YouTube returns (path, direct); the media API returns a bare path.
+        if isinstance(file_path, tuple):
+            file_path, _direct = file_path
+        file_path = os.fsdecode(file_path)
+        if not os.path.isfile(file_path):
+            raise FileNotFoundError("Song download did not produce a local file")
     except Exception as e:
         return await edit_rich(chat_id, mid, rich_note_lines(_['song_9'].format(e)))
 
-    if stype == "video":
-        try:
+    try:
+        if stype == "video":
             await send_video(
                 chat_id,
                 file_path,
@@ -487,12 +495,7 @@ async def song_download_cb(client, CallbackQuery, _):
                 duration=duration,
                 streaming=True,
             )
-            await delete_msg(chat_id, mid)
-        except Exception:
-            await edit_rich(chat_id, mid, rich_note_lines(_['song_10']))
-        os.remove(file_path)
-    elif stype == "audio":
-        try:
+        else:
             await send_audio(
                 chat_id,
                 file_path,
@@ -500,7 +503,15 @@ async def song_download_cb(client, CallbackQuery, _):
                 title=title,
                 performer=uploader,
             )
-            await delete_msg(chat_id, mid)
-        except Exception:
-            await edit_rich(chat_id, mid, rich_note_lines(_['song_10']))
-        os.remove(file_path)
+    except Exception:
+        _logger.exception("Song upload failed (type=%s, video_id=%s)", stype, vidid)
+        await edit_rich(chat_id, mid, rich_note_lines(_['song_10']))
+    else:
+        await delete_msg(chat_id, mid)
+    finally:
+        try:
+            os.remove(file_path)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            _logger.warning("Could not clean up downloaded song: %s", file_path, exc_info=True)
